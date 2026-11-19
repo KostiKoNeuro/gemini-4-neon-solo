@@ -1,0 +1,3202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hole 4: The Locked Vault — Mini-Golf</title>
+<style>
+  :root {
+    --bg-deep: #142a1d;
+    --bg-mid: #1e3f2b;
+    --wood-dark: #4a2c18;
+    --wood-mid: #6e4324;
+    --wood-light: #9a653c;
+    --parchment: #faf4e6;
+    --parchment-deep: #efe4cc;
+    --ink: #221d17;
+    --muted: #65594a;
+    --accent-gold: #d99726;
+    --accent-violet: #7c3aed;
+    --accent-teal: #0f8a5f;
+    --accent-rose: #be185d;
+    --accent-emerald: #16a34a;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 35% 30%, #274f35 0%, #163020 55%, #0e2015 100%);
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #stageWrap {
+    position: relative;
+    width: min(100vw, calc(100vh * 1123 / 794));
+    height: min(100vh, calc(100vw * 794 / 1123));
+    aspect-ratio: 1123 / 794;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow:
+      0 26px 70px rgba(0, 0, 0, 0.58),
+      0 0 0 2px rgba(255, 245, 220, 0.14);
+    background: #23492f;
+  }
+
+  #gameCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* ==================== CLUBHOUSE HUD (Right Park Margin: x 818..1091) ==================== */
+  #hudPanel {
+    position: absolute;
+    left: 72.84%;   /* 818 / 1123 */
+    top: 10.70%;    /* 85 / 794 */
+    width: 24.31%;  /* 273 / 1123 */
+    height: 85.64%; /* 680 / 794 */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.8% 1.6%;
+    background: linear-gradient(168deg, var(--parchment) 0%, var(--parchment-deep) 100%);
+    border: 3px solid var(--wood-dark);
+    border-radius: 12px;
+    box-shadow:
+      0 10px 26px rgba(0, 0, 0, 0.36),
+      inset 0 0 0 2px rgba(154, 101, 60, 0.35),
+      inset 0 2px 0 rgba(255, 255, 255, 0.65);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    pointer-events: auto;
+    z-index: 10;
+  }
+
+  #stageWrap.overlay-active #hudPanel,
+  #stageWrap.overlay-active #courseTitlePill {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.985);
+  }
+
+  #courseTitlePill {
+    position: absolute;
+    left: 4.0%;   /* x=45 / 1123 */
+    top: 2.5%;    /* y=20 / 794 */
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 9px 18px;
+    border-radius: 10px;
+    background: rgba(18, 40, 26, 0.78);
+    border: 1.5px solid rgba(245, 226, 180, 0.24);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+    color: #f8efd9;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+
+  #courseTitlePill strong {
+    font-size: clamp(12px, 1.45vw, 18px);
+    font-weight: 900;
+    letter-spacing: 0.05em;
+  }
+
+  #courseTitlePill span {
+    font-size: clamp(10px, 0.98vw, 12.5px);
+    color: #c8dfb8;
+    font-weight: 700;
+  }
+
+  .hud-header {
+    border-bottom: 2px dashed rgba(74, 44, 24, 0.25);
+    padding-bottom: 10px;
+  }
+
+  .hole-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: clamp(9px, 0.95vw, 11px);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--wood-mid);
+  }
+
+  .par-pill {
+    background: var(--wood-dark);
+    color: #fff6e0;
+    padding: 2px 7px;
+    border-radius: 99px;
+    font-size: clamp(9px, 0.9vw, 11px);
+    letter-spacing: 0.08em;
+  }
+
+  .hole-title {
+    margin: 4px 0 3px;
+    font-size: clamp(14px, 1.6vw, 20px);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+
+  .hole-tagline {
+    margin: 0;
+    font-size: clamp(10px, 0.98vw, 12px);
+    line-height: 1.35;
+    color: var(--muted);
+    font-style: italic;
+  }
+
+  .score-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .score-box {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1.5px solid rgba(74, 44, 24, 0.22);
+    border-radius: 9px;
+    padding: 7px 8px;
+    text-align: center;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  .score-label {
+    font-size: clamp(8.5px, 0.8vw, 10px);
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .score-val {
+    font-size: clamp(20px, 2.3vw, 28px);
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .score-sub {
+    font-size: clamp(9px, 0.85vw, 11px);
+    font-weight: 700;
+    color: var(--accent-teal);
+    min-height: 13px;
+  }
+
+  .status-section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 8px;
+  }
+
+  .status-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.6);
+    border: 1.5px solid rgba(74, 44, 24, 0.16);
+    font-size: clamp(10px, 0.95vw, 12px);
+    font-weight: 700;
+  }
+
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  .badge-locked {
+    color: var(--accent-rose);
+    background: rgba(190, 24, 93, 0.11);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: clamp(9px, 0.85vw, 11px);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .badge-open {
+    color: #0d7a47;
+    background: rgba(22, 163, 74, 0.16);
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-size: clamp(9px, 0.85vw, 11px);
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+
+  .routes-guide {
+    background: rgba(74, 44, 24, 0.06);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: clamp(9.5px, 0.92vw, 11.5px);
+    line-height: 1.38;
+    border: 1px solid rgba(74, 44, 24, 0.12);
+  }
+
+  .route-item {
+    display: flex;
+    gap: 7px;
+    align-items: flex-start;
+  }
+
+  .route-item + .route-item {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed rgba(74, 44, 24, 0.16);
+  }
+
+  .route-tag {
+    flex-shrink: 0;
+    font-size: clamp(8px, 0.76vw, 9.5px);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 2px 5px;
+    border-radius: 4px;
+    margin-top: 1px;
+  }
+
+  .tag-risk {
+    background: rgba(124, 58, 237, 0.14);
+    color: #5b21b6;
+  }
+
+  .tag-safe {
+    background: rgba(15, 138, 95, 0.14);
+    color: #0f766e;
+  }
+
+  .power-meter-wrap {
+    margin-top: 2px;
+  }
+
+  .power-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: clamp(9px, 0.85vw, 11px);
+    font-weight: 800;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .power-track {
+    height: 10px;
+    border-radius: 99px;
+    background: rgba(34, 29, 23, 0.14);
+    overflow: hidden;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+  }
+
+  #powerFill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #16a34a 0%, #eab308 55%, #dc2626 100%);
+    transition: width 0.04s linear;
+  }
+
+  .btn-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+
+  button.game-btn {
+    appearance: none;
+    border: 2px solid var(--wood-dark);
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: clamp(10.5px, 1vw, 13px);
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.08s ease, box-shadow 0.12s ease, background 0.14s ease;
+    background: #fffaf0;
+    color: var(--ink);
+    box-shadow: 0 3px 0 var(--wood-dark);
+  }
+
+  button.game-btn:hover {
+    background: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 0 var(--wood-dark);
+  }
+
+  button.game-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 var(--wood-dark);
+  }
+
+  button.game-btn.primary {
+    background: linear-gradient(180deg, #2b8a57 0%, #1f6f44 100%);
+    color: #ffffff;
+    border-color: #134a2c;
+    box-shadow: 0 3px 0 #134a2c;
+  }
+
+  button.game-btn.primary:hover {
+    background: linear-gradient(180deg, #329d63 0%, #237c4c 100%);
+  }
+
+  button.game-btn.blueprint-btn {
+    background: linear-gradient(180deg, #fef9ec 0%, #f5e9ce 100%);
+  }
+
+  .kbd {
+    display: inline-block;
+    padding: 1px 5px;
+    font-size: 0.82em;
+    font-weight: 900;
+    border-radius: 4px;
+    background: rgba(34, 29, 23, 0.11);
+    border: 1px solid rgba(34, 29, 23, 0.22);
+  }
+
+  .controls-hint {
+    text-align: center;
+    font-size: clamp(9px, 0.85vw, 11px);
+    color: var(--muted);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  /* ==================== BLUEPRINT OVERLAY (O KEY) ==================== */
+  #blueprintOverlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    z-index: 20;
+  }
+
+  #stageWrap.overlay-active #blueprintOverlay {
+    opacity: 0.72;
+  }
+
+  #overlayBanner {
+    position: absolute;
+    top: 10px;
+    right: 16px;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 99px;
+    background: rgba(28, 28, 28, 0.88);
+    color: #fffdf7;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-6px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+
+  #stageWrap.overlay-active #overlayBanner {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  #overlayBanner button {
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border-radius: 99px;
+    padding: 2px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  #overlayBanner button:hover {
+    background: rgba(255, 255, 255, 0.26);
+  }
+
+  /* ==================== FLOATING TOAST (Inside Course Area) ==================== */
+  #toast {
+    position: absolute;
+    left: 37%;
+    top: 12.5%;
+    transform: translate(-50%, -10px) scale(0.92);
+    z-index: 18;
+    pointer-events: none;
+    padding: 7px 16px;
+    border-radius: 99px;
+    background: rgba(24, 24, 24, 0.88);
+    color: #fffdf7;
+    font-size: clamp(12px, 1.25vw, 15px);
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    white-space: nowrap;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  /* ==================== WIN SCORECARD MODAL ==================== */
+  #winModal {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(14, 30, 20, 0.54);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.26s ease;
+  }
+
+  #winModal.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .win-card {
+    width: min(410px, 84%);
+    background: linear-gradient(168deg, #fffdf7 0%, #f1e5ca 100%);
+    border: 4px solid var(--wood-dark);
+    border-radius: 18px;
+    padding: 24px 26px 22px;
+    text-align: center;
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.5),
+      inset 0 0 0 2px rgba(217, 151, 38, 0.45);
+    transform: translateY(14px) scale(0.95);
+    transition: transform 0.3s cubic-bezier(0.2, 1, 0.3, 1);
+  }
+
+  #winModal.show .win-card {
+    transform: translateY(0) scale(1);
+  }
+
+  .win-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .win-badge.shortcut {
+    background: rgba(124, 58, 237, 0.16);
+    color: #5b21b6;
+  }
+
+  .win-badge.safe {
+    background: rgba(15, 138, 95, 0.16);
+    color: #0f766e;
+  }
+
+  .win-title {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 900;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+
+  .win-sub {
+    margin: 6px 0 16px;
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .win-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .win-stat {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1.5px solid rgba(74, 44, 24, 0.2);
+    border-radius: 10px;
+    padding: 9px 6px;
+  }
+
+  .win-stat-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .win-stat-val {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+
+  .win-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .win-actions button {
+    flex: 1;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+  <div id="stageWrap">
+    <canvas id="gameCanvas" width="1123" height="794"></canvas>
+
+    <!-- Subtle top-left title badge (fades out cleanly when O blueprint overlay is active) -->
+    <div id="courseTitlePill">
+      <strong>HOLE 4 · THE LOCKED VAULT</strong>
+      <span>Press O to compare blueprint</span>
+    </div>
+
+    <!-- Actual my-hole.svg Blueprint Overlay (toggled with O key) -->
+    <img id="blueprintOverlay" src="my-hole.svg" alt="Hole 4 Blueprint Overlay">
+
+    <!-- Compact Overlay Indicator Pill when O is active -->
+    <div id="overlayBanner">
+      <span>BLUEPRINT OVERLAY (my-hole.svg)</span>
+      <button id="btnOverlayClose" type="button">Hide (O)</button>
+    </div>
+
+    <!-- Floating In-Game Event Toast -->
+    <div id="toast"></div>
+
+    <!-- Clubhouse Scorecard & Controls HUD (matches right legend column 818..1091) -->
+    <aside id="hudPanel">
+      <div>
+        <div class="hud-header">
+          <div class="hole-kicker">
+            <span>Hole 4 · Signature</span>
+            <span class="par-pill">PAR 4</span>
+          </div>
+          <h1 class="hole-title">The Locked Vault</h1>
+          <p class="hole-tagline">"Jump the moat into the secret portal, or unlock the gate the long way around."</p>
+        </div>
+
+        <div class="score-row">
+          <div class="score-box">
+            <div class="score-label">Strokes</div>
+            <div class="score-val" id="strokeVal">0</div>
+            <div class="score-sub" id="bestVal">Best: —</div>
+          </div>
+          <div class="score-box">
+            <div class="score-label">Relative</div>
+            <div class="score-val" id="relVal">E</div>
+            <div class="score-sub" id="stateLabel">Ready</div>
+          </div>
+        </div>
+
+        <div class="status-section">
+          <div class="status-card">
+            <span><span class="status-dot" id="gateDot" style="background:#be185d"></span>Vault Gate</span>
+            <span class="badge-locked" id="gateStatus">LOCKED</span>
+          </div>
+          <div class="status-card">
+            <span><span class="status-dot" id="windmillDot" style="background:#16a34a"></span>Windmill</span>
+            <span class="badge-open" id="windmillStatus">OPEN</span>
+          </div>
+
+          <div class="routes-guide">
+            <div class="route-item">
+              <span class="route-tag tag-risk">Shortcut</span>
+              <span>Time the windmill, jump the ramp onto the pier &amp; warp into the vault.</span>
+            </div>
+            <div class="route-item">
+              <span class="route-tag tag-safe">Safe</span>
+              <span>Ride the north conveyor, press the switch to unlock the gate &amp; bank in.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="power-meter-wrap">
+          <div class="power-header">
+            <span>Shot Power</span>
+            <span id="powerPct">0%</span>
+          </div>
+          <div class="power-track">
+            <div id="powerFill"></div>
+          </div>
+        </div>
+
+        <div class="btn-stack" style="margin-top: 10px;">
+          <button class="game-btn blueprint-btn" id="btnOverlay" type="button">
+            Blueprint Overlay <span class="kbd">O</span>
+          </button>
+          <div class="btn-row">
+            <button class="game-btn primary" id="btnRestart" type="button">
+              Restart <span class="kbd">R</span>
+            </button>
+            <button class="game-btn" id="btnMute" type="button">
+              SFX: ON <span class="kbd">M</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="controls-hint">
+          Drag &amp; release to putt · Right-click cancels
+        </div>
+      </div>
+    </aside>
+
+    <!-- Win Scorecard Modal -->
+    <div id="winModal" aria-hidden="true">
+      <div class="win-card">
+        <div class="win-badge shortcut" id="winRouteBadge">Secret Portal Shortcut</div>
+        <h2 class="win-title" id="winTitle">EAGLE!</h2>
+        <p class="win-sub" id="winSub">You warped right past the locked vault gate!</p>
+        <div class="win-stats">
+          <div class="win-stat">
+            <div class="win-stat-label">Strokes</div>
+            <div class="win-stat-val" id="winStrokes">2</div>
+          </div>
+          <div class="win-stat">
+            <div class="win-stat-label">Par</div>
+            <div class="win-stat-val">4</div>
+          </div>
+          <div class="win-stat">
+            <div class="win-stat-label">Best</div>
+            <div class="win-stat-val" id="winBest">2</div>
+          </div>
+        </div>
+        <div class="win-actions">
+          <button class="game-btn primary" id="btnWinReplay" type="button">Play Again (R)</button>
+          <button class="game-btn blueprint-btn" id="btnWinBlueprint" type="button">Blueprint (O)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ============================================================================
+  // SINGLE SOURCE OF TRUTH — EXACT GEOMETRY MATCHING my-hole.svg (1123 x 794)
+  // ============================================================================
+  const WORLD_W = 1123;
+  const WORLD_H = 794;
+  const PAR = 4;
+  const BALL_R = 11;
+  const WALL_HALF_T = 4.25; // Matches stroke-width="8.5" in my-hole.svg
+
+  const COURSE = {
+    start: { x: 125, y: 635 },
+    hole: { x: 545, y: 385, r: 16 },
+
+    // Exact solid wall segments matching my-hole.svg
+    walls: [
+      // Outer perimeter (clockwise from top-left)
+      { x1: 45,  y1: 85,  x2: 710, y2: 85  },
+      { x1: 710, y1: 85,  x2: 785, y2: 160 }, // Top-right 45° bank
+      { x1: 785, y1: 160, x2: 785, y2: 365 },
+      { x1: 785, y1: 365, x2: 675, y2: 475 }, // Mid-right 45° vault funnel bank
+      { x1: 675, y1: 475, x2: 645, y2: 475 },
+      { x1: 645, y1: 475, x2: 645, y2: 735 },
+      { x1: 645, y1: 735, x2: 45,  y2: 735 },
+      { x1: 45,  y1: 735, x2: 45,  y2: 85  },
+
+      // Safe corridor inner walls bordering water moat
+      { x1: 220, y1: 535, x2: 220, y2: 205 },
+      { x1: 220, y1: 205, x2: 645, y2: 205 },
+      { x1: 645, y1: 205, x2: 645, y2: 342 },
+
+      // Ramp deck north curb
+      { x1: 220, y1: 535, x2: 355, y2: 535 },
+
+      // Windmill divider walls (archway gap y: 608..662 under windmill tower)
+      { x1: 220, y1: 535, x2: 220, y2: 608 },
+      { x1: 220, y1: 662, x2: 220, y2: 735 },
+
+      // Locked Vault walls (North, West, South; East bottom stub)
+      { x1: 645, y1: 265, x2: 355, y2: 265 },
+      { x1: 355, y1: 265, x2: 355, y2: 475 },
+      { x1: 355, y1: 475, x2: 645, y2: 475 },
+      { x1: 645, y1: 428, x2: 645, y2: 475 },
+    ],
+
+    // Vault region (dry championship green inside moat)
+    vaultRect: { x: 355, y: 265, w: 290, h: 210 },
+
+    // Portal A Pier (dry rounded island floating inside south water moat)
+    pierRect: { x: 472, y: 587, w: 86, h: 96, r: 14 },
+
+    // Conveyor belt (North safe lane, pushing EAST +x)
+    conveyor: { x: 235, y: 106, w: 310, h: 64, dirX: 1, dirY: 0, accel: 515 },
+
+    // Sand bunkers
+    sands: [
+      { x: 612, y: 173, r: 26 },
+      { x: 575, y: 305, r: 32 },
+    ],
+
+    // Star bumpers
+    bumpers: [
+      { x: 182, y: 445, r: 18, pulse: 0 },
+      { x: 92,  y: 275, r: 18, pulse: 0 },
+      { x: 475, y: 435, r: 18, pulse: 0 },
+    ],
+
+    // Ramp (launches airborne EAST over water moat — exact match to my-hole.svg y=612..658)
+    ramp: { x: 285, y: 612, w: 60, h: 46, lipX: 338 },
+
+    // Moving Windmill (blocking archway y: 608..662 periodically)
+    windmill: { x: 220, y: 635, r: 22, gapY1: 608, gapY2: 662, speed: 1.05 },
+
+    // Paired Portals (bidirectional)
+    portals: [
+      { id: 'A', x: 515, y: 635, r: 22, triggerR: 21 },
+      { id: 'B', x: 412, y: 385, r: 22, triggerR: 21 },
+    ],
+
+    // Switch & Locked Gate
+    switchPlate: { x: 715, y: 285, w: 48, h: 40, triggerR: 28 },
+    wirePoints: [
+      { x: 691, y: 285 },
+      { x: 668, y: 285 },
+      { x: 668, y: 342 },
+      { x: 645, y: 342 },
+    ],
+    gate: { x: 645, y1: 342, y2: 428, halfT: 6.5 },
+  };
+
+  // ============================================================================
+  // PROCEDURAL WEB AUDIO SYNTHESIZER (Zero external assets)
+  // ============================================================================
+  class SoundFX {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+    }
+    ensure() {
+      if (this.muted) return null;
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) this.ctx = new AC();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      return this.ctx;
+    }
+    playPutt(power01) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(160 + power01 * 120, now);
+      osc.frequency.exponentialRampToValueAtTime(55, now + 0.08);
+      gain.gain.setValueAtTime(0.24 * (0.4 + 0.6 * power01), now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    }
+    playWall(speed) {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const vol = Math.min(0.22, Math.max(0.03, speed / 1200));
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(240 + Math.min(180, speed * 0.25), now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.06);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.07);
+    }
+    playBumper() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [520, 780].forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.45, now + 0.14);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+      });
+    }
+    playRamp() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(590, now + 0.24);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.27);
+    }
+    playPortal() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [330, 495, 660, 990].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now + i * 0.03);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.5, now + 0.28 + i * 0.03);
+        gain.gain.setValueAtTime(0.1, now + i * 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32 + i * 0.03);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now + i * 0.03);
+        osc.stop(now + 0.34 + i * 0.03);
+      });
+    }
+    playSwitch() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [440, 554.37, 659.25, 880].forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + i * 0.055);
+        gain.gain.setValueAtTime(0.15, now + i * 0.055);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.22);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now + i * 0.055);
+        osc.stop(now + i * 0.055 + 0.24);
+      });
+    }
+    playClang() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [310, 472, 690].forEach((f) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(f, now);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      });
+    }
+    playSplash() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const bufferSize = ctx.sampleRate * 0.32;
+      const buf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.09));
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(950, now);
+      filter.frequency.exponentialRampToValueAtTime(280, now + 0.3);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.32, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      src.connect(filter).connect(gain).connect(ctx.destination);
+      src.start(now);
+
+      const bloop = ctx.createOscillator();
+      const bg = ctx.createGain();
+      bloop.frequency.setValueAtTime(340, now + 0.03);
+      bloop.frequency.exponentialRampToValueAtTime(140, now + 0.16);
+      bg.gain.setValueAtTime(0.16, now + 0.03);
+      bg.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+      bloop.connect(bg).connect(ctx.destination);
+      bloop.start(now + 0.03);
+      bloop.stop(now + 0.18);
+    }
+    playWin() {
+      const ctx = this.ensure();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      // Cup rattle + triumphant chord arpeggio
+      const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((f, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const t = now + 0.06 + i * 0.075;
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.17, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.45);
+      });
+    }
+  }
+  const sfx = new SoundFX();
+
+  // ============================================================================
+  // GEOMETRY HELPERS
+  // ============================================================================
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function pointInRoundedRect(px, py, r) {
+    if (px < r.x || px > r.x + r.w || py < r.y || py > r.y + r.h) return false;
+    const rad = r.r || 0;
+    if (rad <= 0) return true;
+    const cx = clamp(px, r.x + rad, r.x + r.w - rad);
+    const cy = clamp(py, r.y + rad, r.y + r.h - rad);
+    const dx = px - cx, dy = py - cy;
+    return dx * dx + dy * dy <= rad * rad;
+  }
+
+  function isPointInWater(x, y) {
+    // Inside moat bounding envelope
+    const inEnvelope =
+      (x >= 224 && x <= 641 && y >= 209 && y <= 535) ||
+      (x >= 355 && x <= 641 && y >= 535 && y <= 731);
+    if (!inEnvelope) return false;
+    // Exclude dry Vault green
+    const v = COURSE.vaultRect;
+    if (x >= v.x && x <= v.x + v.w && y >= v.y && y <= v.y + v.h) return false;
+    // Exclude dry Portal A Pier
+    if (pointInRoundedRect(x, y, COURSE.pierRect)) return false;
+    return true;
+  }
+
+  function isPointInSand(x, y) {
+    for (const s of COURSE.sands) {
+      const dx = x - s.x, dy = y - s.y;
+      if (dx * dx + dy * dy <= s.r * s.r) return true;
+    }
+    return false;
+  }
+
+  function isPointOnConveyor(x, y) {
+    const c = COURSE.conveyor;
+    return x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h;
+  }
+
+  function closestPointOnSegment(px, py, x1, y1, x2, y2) {
+    const vx = x2 - x1, vy = y2 - y1;
+    const lenSq = vx * vx + vy * vy;
+    if (lenSq < 1e-6) return { x: x1, y: y1, t: 0 };
+    const t = clamp(((px - x1) * vx + (py - y1) * vy) / lenSq, 0, 1);
+    return { x: x1 + t * vx, y: y1 + t * vy, t };
+  }
+
+  function raycastSegments(ox, oy, dx, dy, maxDist, segments) {
+    let bestT = maxDist;
+    let bestHit = null;
+    for (const s of segments) {
+      const sx = s.x2 - s.x1, sy = s.y2 - s.y1;
+      const denom = dx * sy - dy * sx;
+      if (Math.abs(denom) < 1e-6) continue;
+      const qpx = s.x1 - ox, qpy = s.y1 - oy;
+      const t = (qpx * sy - qpy * sx) / denom;
+      const u = (qpx * dy - qpy * dx) / denom;
+      if (t > 2 && t < bestT && u >= 0 && u <= 1) {
+        bestT = t;
+        // Normal pointing against ray
+        const len = Math.hypot(sx, sy) || 1;
+        let nx = -sy / len, ny = sx / len;
+        if (nx * dx + ny * dy > 0) { nx = -nx; ny = -ny; }
+        bestHit = { t, x: ox + dx * t, y: oy + dy * t, nx, ny };
+      }
+    }
+    return bestHit;
+  }
+
+  // ============================================================================
+  // GAME STATE
+  // ============================================================================
+  const state = {
+    ball: {
+      x: COURSE.start.x,
+      y: COURSE.start.y,
+      vx: 0,
+      vy: 0,
+      z: 0,
+      vz: 0,
+      sinking: 0, // 0..1 animation into hole
+      portalCooldown: 0,
+      rampCooldown: 0,
+      inWaterTimer: 0,
+      trail: [],
+    },
+    lastShotPos: { x: COURSE.start.x, y: COURSE.start.y },
+    strokes: 0,
+    bestStrokes: null,
+    won: false,
+    switchPressed: false,
+    gateOpenProgress: 0, // 0 = locked, 1 = fully open
+    gateClangFlash: 0,
+    windmillAngle: 0.55, // starts cleanly OPEN
+    windmillBlocked: false,
+    usedPortalShortcut: false,
+    usedConveyor: false,
+    usedRamp: false,
+    hitBumperCount: 0,
+    touchedSand: false,
+    hitWaterCount: 0,
+    overlayVisible: false,
+    time: 0,
+    aim: {
+      active: false,
+      pointerId: null,
+      anchorX: 0,
+      anchorY: 0,
+      curX: 0,
+      curY: 0,
+      dx: 0,
+      dy: 0,
+      power: 0,
+    },
+    particles: [],
+    ripples: [],
+    portalFlash: 0,
+    switchFlash: 0,
+    screenShake: 0,
+  };
+
+  // ============================================================================
+  // DOM REFERENCES & UI HELPERS
+  // ============================================================================
+  const stageWrap = document.getElementById('stageWrap');
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const strokeVal = document.getElementById('strokeVal');
+  const bestVal = document.getElementById('bestVal');
+  const relVal = document.getElementById('relVal');
+  const stateLabel = document.getElementById('stateLabel');
+  const gateDot = document.getElementById('gateDot');
+  const gateStatus = document.getElementById('gateStatus');
+  const windmillDot = document.getElementById('windmillDot');
+  const windmillStatus = document.getElementById('windmillStatus');
+  const powerFill = document.getElementById('powerFill');
+  const powerPct = document.getElementById('powerPct');
+  const toastEl = document.getElementById('toast');
+  const winModal = document.getElementById('winModal');
+  const winRouteBadge = document.getElementById('winRouteBadge');
+  const winTitle = document.getElementById('winTitle');
+  const winSub = document.getElementById('winSub');
+  const winStrokes = document.getElementById('winStrokes');
+  const winBest = document.getElementById('winBest');
+  const btnOverlay = document.getElementById('btnOverlay');
+  const btnOverlayClose = document.getElementById('btnOverlayClose');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnMute = document.getElementById('btnMute');
+  const btnWinReplay = document.getElementById('btnWinReplay');
+  const btnWinBlueprint = document.getElementById('btnWinBlueprint');
+
+  let toastTimer = null;
+  function showToast(text, accentColor) {
+    toastEl.textContent = text;
+    toastEl.style.borderLeft = accentColor ? `4px solid ${accentColor}` : 'none';
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1450);
+  }
+
+  function scoreNameFor(strokes) {
+    if (strokes === 1) return { name: 'HOLE-IN-ONE!', sub: 'Legendary shot — the course designer bows!' };
+    const diff = strokes - PAR;
+    if (diff <= -2) return { name: 'EAGLE!', sub: 'Masterful shortcut execution!' };
+    if (diff === -1) return { name: 'BIRDIE!', sub: 'Silky lines and sharp touch!' };
+    if (diff === 0) return { name: 'PAR!', sub: 'Clean, disciplined golf around the vault!' };
+    if (diff === 1) return { name: 'BOGEY', sub: 'Solid finish — try the shortcut for Eagle!' };
+    if (diff === 2) return { name: 'DOUBLE BOGEY', sub: 'The vault fought back — give it another go!' };
+    return { name: `+${diff} OVER PAR`, sub: 'You conquered the vault — now beat Par!' };
+  }
+
+  function updateHUD() {
+    strokeVal.textContent = String(state.strokes);
+    bestVal.textContent = state.bestStrokes == null ? 'Best: —' : `Best: ${state.bestStrokes}`;
+
+    if (state.strokes === 0) {
+      relVal.textContent = 'E';
+      relVal.style.color = '#221d17';
+    } else {
+      const diff = state.strokes - PAR;
+      if (diff === 0) { relVal.textContent = 'E'; relVal.style.color = '#0f8a5f'; }
+      else if (diff < 0) { relVal.textContent = String(diff); relVal.style.color = '#7c3aed'; }
+      else { relVal.textContent = `+${diff}`; relVal.style.color = '#be185d'; }
+    }
+
+    if (state.won) {
+      stateLabel.textContent = 'Sunk!';
+      stateLabel.style.color = '#7c3aed';
+    } else if (state.ball.inWaterTimer > 0) {
+      stateLabel.textContent = 'Splash! +1';
+      stateLabel.style.color = '#2563eb';
+    } else if (isBallMoving()) {
+      stateLabel.textContent = state.ball.z > 1 ? 'Airborne!' : 'Rolling…';
+      stateLabel.style.color = '#0f8a5f';
+    } else {
+      stateLabel.textContent = state.aim.active ? 'Aiming…' : 'Ready';
+      stateLabel.style.color = '#65594a';
+    }
+
+    if (state.switchPressed) {
+      gateDot.style.background = '#16a34a';
+      gateStatus.textContent = 'OPEN';
+      gateStatus.className = 'badge-open';
+    } else {
+      gateDot.style.background = '#be185d';
+      gateStatus.textContent = 'LOCKED';
+      gateStatus.className = 'badge-locked';
+    }
+
+    if (state.windmillBlocked) {
+      windmillDot.style.background = '#be185d';
+      windmillStatus.textContent = 'BLOCKED';
+      windmillStatus.className = 'badge-locked';
+    } else {
+      windmillDot.style.background = '#16a34a';
+      windmillStatus.textContent = 'OPEN';
+      windmillStatus.className = 'badge-open';
+    }
+
+    const pct = Math.round(state.aim.power * 100);
+    powerFill.style.width = `${pct}%`;
+    powerPct.textContent = `${pct}%`;
+  }
+
+  function isBallMoving() {
+    const b = state.ball;
+    return b.z > 0.1 || Math.hypot(b.vx, b.vy) > 0.5 || b.inWaterTimer > 0 || b.sinking > 0;
+  }
+
+  function setOverlay(visible) {
+    state.overlayVisible = visible;
+    stageWrap.classList.toggle('overlay-active', visible);
+    if (visible) {
+      winModal.classList.remove('show');
+    } else if (state.won) {
+      winModal.classList.add('show');
+    }
+  }
+
+  function restartHole() {
+    const b = state.ball;
+    b.x = COURSE.start.x;
+    b.y = COURSE.start.y;
+    b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0;
+    b.sinking = 0;
+    b.portalCooldown = 0;
+    b.rampCooldown = 0;
+    b.inWaterTimer = 0;
+    b.trail = [];
+    state.lastShotPos = { x: COURSE.start.x, y: COURSE.start.y };
+    state.strokes = 0;
+    state.won = false;
+    state.switchPressed = false;
+    state.gateOpenProgress = 0;
+    state.gateClangFlash = 0;
+    state.usedPortalShortcut = false;
+    state.usedConveyor = false;
+    state.usedRamp = false;
+    state.hitBumperCount = 0;
+    state.touchedSand = false;
+    state.hitWaterCount = 0;
+    state.aim.active = false;
+    state.aim.power = 0;
+    state.particles = [];
+    state.ripples = [];
+    state.portalFlash = 0;
+    state.switchFlash = 0;
+    winModal.classList.remove('show');
+    winModal.setAttribute('aria-hidden', 'true');
+    updateHUD();
+  }
+
+  // ============================================================================
+  // PARTICLE & EFFECT SPAWNERS
+  // ============================================================================
+  function spawnParticles(x, y, count, color, speedMin, speedMax, lifeMin, lifeMax, sizeMin, sizeMax) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = lerp(speedMin, speedMax, Math.random());
+      const life = lerp(lifeMin, lifeMax, Math.random());
+      state.particles.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life, maxLife: life,
+        size: lerp(sizeMin, sizeMax, Math.random()),
+        color,
+      });
+    }
+  }
+
+  function spawnRipple(x, y, color, maxR, duration = 0.55) {
+    state.ripples.push({ x, y, color, maxR, t: 0, duration });
+  }
+
+  // ============================================================================
+  // PRE-RENDERED STATIC TERRAIN LAYER (Lush 2.5D Mini-Golf Park!)
+  // ============================================================================
+  const DPR = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = WORLD_W * DPR;
+  canvas.height = WORLD_H * DPR;
+
+  const staticCanvas = document.createElement('canvas');
+  staticCanvas.width = WORLD_W * DPR;
+  staticCanvas.height = WORLD_H * DPR;
+  const sctx = staticCanvas.getContext('2d');
+
+  function drawRoundedRectPath(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.lineTo(x + w - r, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + r);
+    c.lineTo(x + w, y + h - r);
+    c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    c.lineTo(x + r, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - r);
+    c.lineTo(x, y + r);
+    c.quadraticCurveTo(x, y, x + r, y);
+    c.closePath();
+  }
+
+  function buildStaticTerrain() {
+    sctx.save();
+    sctx.scale(DPR, DPR);
+
+    // 1. Lush Sunlit Park Meadow Background
+    const bgGrad = sctx.createRadialGradient(340, 260, 40, 560, 400, 820);
+    bgGrad.addColorStop(0, '#30633e');
+    bgGrad.addColorStop(0.6, '#234c30');
+    bgGrad.addColorStop(1, '#173420');
+    sctx.fillStyle = bgGrad;
+    sctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+    // Subtle meadow grass texture dots & dappled sunlight patches
+    let seed = 42;
+    const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < 650; i++) {
+      const gx = rand() * WORLD_W;
+      const gy = rand() * WORLD_H;
+      sctx.fillStyle = rand() > 0.5 ? 'rgba(130, 210, 120, 0.055)' : 'rgba(10, 28, 16, 0.09)';
+      sctx.beginPath();
+      sctx.ellipse(gx, gy, 2 + rand() * 5, 1 + rand() * 2.5, rand() * Math.PI, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // Soft stone walkway border around course outer apron
+    sctx.save();
+    sctx.beginPath();
+    sctx.moveTo(45, 85); sctx.lineTo(710, 85); sctx.lineTo(785, 160);
+    sctx.lineTo(785, 365); sctx.lineTo(675, 475); sctx.lineTo(645, 475);
+    sctx.lineTo(645, 735); sctx.lineTo(45, 735); sctx.closePath();
+    sctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+    sctx.shadowBlur = 24;
+    sctx.shadowOffsetX = 6;
+    sctx.shadowOffsetY = 10;
+    sctx.fillStyle = '#33944f';
+    sctx.fill();
+    sctx.restore();
+
+    // Decorative Botanical Park Shrubs / Foliage around outer border (outside course & HUD!)
+    const shrubs = [
+      { x: 18, y: 120, r: 26 }, { x: 14, y: 310, r: 30 }, { x: 16, y: 540, r: 28 },
+      { x: 18, y: 720, r: 24 }, { x: 165, y: 768, r: 26 }, { x: 420, y: 774, r: 29 },
+      { x: 675, y: 762, r: 26 }, { x: 755, y: 600, r: 34 }, { x: 735, y: 530, r: 24 },
+      { x: 778, y: 690, r: 28 }, { x: 770, y: 74, r: 26 }, { x: 580, y: 36, r: 24 },
+      { x: 260, y: 32, r: 22 }, { x: 96, y: 38, r: 25 },
+    ];
+    for (const sh of shrubs) {
+      // Soft shadow
+      sctx.fillStyle = 'rgba(8, 22, 12, 0.35)';
+      sctx.beginPath();
+      sctx.arc(sh.x + 5, sh.y + 7, sh.r, 0, Math.PI * 2);
+      sctx.fill();
+      // Outer dark foliage
+      sctx.fillStyle = '#1b4a2a';
+      sctx.beginPath();
+      sctx.arc(sh.x, sh.y, sh.r, 0, Math.PI * 2);
+      sctx.fill();
+      // Mid clusters
+      for (let k = 0; k < 5; k++) {
+        const ang = (k / 5) * Math.PI * 2 + sh.x * 0.1;
+        const cx = sh.x + Math.cos(ang) * sh.r * 0.42;
+        const cy = sh.y + Math.sin(ang) * sh.r * 0.42;
+        sctx.fillStyle = k % 2 === 0 ? '#2b6b3c' : '#245c33';
+        sctx.beginPath();
+        sctx.arc(cx, cy, sh.r * 0.56, 0, Math.PI * 2);
+        sctx.fill();
+      }
+      // Sunlit highlight tuft
+      sctx.fillStyle = 'rgba(134, 219, 124, 0.25)';
+      sctx.beginPath();
+      sctx.arc(sh.x - sh.r * 0.24, sh.y - sh.r * 0.26, sh.r * 0.44, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // Subtle stone stepping stones near bottom-right meadow (between moat and HUD)
+    const stones = [
+      { x: 695, y: 565, rx: 14, ry: 10 },
+      { x: 722, y: 615, rx: 12, ry: 9 },
+      { x: 702, y: 668, rx: 15, ry: 10 },
+      { x: 730, y: 722, rx: 13, ry: 9 },
+    ];
+    for (const st of stones) {
+      sctx.fillStyle = 'rgba(12, 26, 16, 0.32)';
+      sctx.beginPath();
+      sctx.ellipse(st.x + 2, st.y + 3, st.rx, st.ry, 0.2, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.fillStyle = '#7e8478';
+      sctx.beginPath();
+      sctx.ellipse(st.x, st.y, st.rx, st.ry, 0.2, 0, Math.PI * 2);
+      sctx.fill();
+      sctx.fillStyle = 'rgba(255,255,255,0.18)';
+      sctx.beginPath();
+      sctx.ellipse(st.x - 2, st.y - 2, st.rx * 0.65, st.ry * 0.5, 0.2, 0, Math.PI * 2);
+      sctx.fill();
+    }
+
+    // 2. Mowed Fairway Turf (Clipped inside Outer Course Polygon)
+    sctx.save();
+    sctx.beginPath();
+    sctx.moveTo(45, 85); sctx.lineTo(710, 85); sctx.lineTo(785, 160);
+    sctx.lineTo(785, 365); sctx.lineTo(675, 475); sctx.lineTo(645, 475);
+    sctx.lineTo(645, 735); sctx.lineTo(45, 735); sctx.closePath();
+    sctx.clip();
+
+    sctx.fillStyle = '#38a357';
+    sctx.fillRect(40, 80, 755, 665);
+
+    // Alternating mowed lawn stripes (diagonal classic golf fairway feel)
+    sctx.fillStyle = 'rgba(255, 255, 225, 0.075)';
+    const stripeW = 28;
+    for (let x = -700; x < 1200; x += stripeW * 2) {
+      sctx.beginPath();
+      sctx.moveTo(x, 80);
+      sctx.lineTo(x + stripeW, 80);
+      sctx.lineTo(x + stripeW + 320, 745);
+      sctx.lineTo(x + 320, 745);
+      sctx.closePath();
+      sctx.fill();
+    }
+
+    // Fine turf grain speckles
+    for (let i = 0; i < 1800; i++) {
+      const fx = 45 + rand() * 740;
+      const fy = 85 + rand() * 650;
+      sctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.055)' : 'rgba(10,55,22,0.065)';
+      sctx.fillRect(fx, fy, 2, 2);
+    }
+    sctx.restore();
+
+    // 3. Recessed Water Moat Base (animated caustics & ripples drawn on live canvas!)
+    // We still paint stone coping border here for crisp depth
+    sctx.save();
+    sctx.beginPath();
+    sctx.moveTo(224, 209); sctx.lineTo(641, 209); sctx.lineTo(641, 731);
+    sctx.lineTo(355, 731); sctx.lineTo(355, 535); sctx.lineTo(224, 535);
+    sctx.closePath();
+    sctx.fillStyle = '#0f5c99';
+    sctx.fill();
+    sctx.restore();
+
+    // 4. Ramp Deck Shoreline Stone Coping (x=355, y=535..735)
+    sctx.save();
+    sctx.fillStyle = '#c8beaa';
+    sctx.fillRect(351, 535, 6, 198);
+    sctx.fillStyle = '#978d79';
+    sctx.fillRect(355, 535, 3, 198);
+    sctx.restore();
+
+    // 5. Start Tee Mat (centered at 125, 635)
+    sctx.save();
+    sctx.translate(COURSE.start.x, COURSE.start.y);
+    drawRoundedRectPath(sctx, -28, -28, 56, 56, 10);
+    sctx.fillStyle = '#25703c';
+    sctx.fill();
+    sctx.strokeStyle = 'rgba(255,255,255,0.38)';
+    sctx.lineWidth = 2;
+    sctx.stroke();
+    // Tee circle ring matching blueprint START r=22
+    sctx.beginPath();
+    sctx.arc(0, 0, 21, 0, Math.PI * 2);
+    sctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    sctx.lineWidth = 2;
+    sctx.stroke();
+    // Center tee dot
+    sctx.fillStyle = '#f8f0dc';
+    sctx.beginPath();
+    sctx.arc(0, 0, 4, 0, Math.PI * 2);
+    sctx.fill();
+    // Little brass tee pegs top/bottom
+    for (const py of [-21, 21]) {
+      sctx.fillStyle = '#e5b84f';
+      sctx.beginPath();
+      sctx.arc(0, py, 3, 0, Math.PI * 2);
+      sctx.fill();
+    }
+    sctx.restore();
+
+    // 6. Sand Bunkers (Recessed sunlit sculpted bunkers matching blueprint circles)
+    for (const sb of COURSE.sands) {
+      sctx.save();
+      sctx.translate(sb.x, sb.y);
+      // Outer turf lip bevel
+      sctx.beginPath();
+      sctx.arc(0, 0, sb.r + 2.5, 0, Math.PI * 2);
+      sctx.fillStyle = '#246b37';
+      sctx.fill();
+
+      // Sand fill gradient
+      const sg = sctx.createRadialGradient(-sb.r * 0.28, -sb.r * 0.28, 4, 0, 0, sb.r);
+      sg.addColorStop(0, '#f8e1a0');
+      sg.addColorStop(0.72, '#e8c470');
+      sg.addColorStop(1, '#c89e48');
+      sctx.beginPath();
+      sctx.arc(0, 0, sb.r, 0, Math.PI * 2);
+      sctx.fillStyle = sg;
+      sctx.fill();
+
+      // Soft inner shadow top-left
+      sctx.save();
+      sctx.beginPath();
+      sctx.arc(0, 0, sb.r, 0, Math.PI * 2);
+      sctx.clip();
+      sctx.strokeStyle = 'rgba(110, 74, 20, 0.36)';
+      sctx.lineWidth = 7;
+      sctx.beginPath();
+      sctx.arc(3, 4, sb.r, 0, Math.PI * 2);
+      sctx.stroke();
+
+      // Raked contour grooves
+      sctx.strokeStyle = 'rgba(182, 134, 46, 0.32)';
+      sctx.lineWidth = 1.6;
+      for (let rr = 9; rr < sb.r - 3; rr += 7) {
+        sctx.beginPath();
+        sctx.arc(0, 0, rr, -0.4, Math.PI * 1.1);
+        sctx.stroke();
+      }
+      // Fine sand sparkles
+      for (let k = 0; k < 28; k++) {
+        const a = rand() * Math.PI * 2;
+        const d = Math.sqrt(rand()) * (sb.r - 4);
+        sctx.fillStyle = rand() > 0.5 ? 'rgba(255,252,235,0.55)' : 'rgba(160,115,35,0.45)';
+        sctx.fillRect(Math.cos(a) * d, Math.sin(a) * d, 1.8, 1.8);
+      }
+      sctx.restore();
+      sctx.restore();
+    }
+
+    sctx.restore();
+  }
+
+  // Separate helper to draw the Vault green & Portal Pier ON TOP of live animated water!
+  function drawDryIslandsOnWater(c) {
+    // 1. LOCKED VAULT CHAMPIONSHIP GREEN (x: 355..645, y: 265..475)
+    const v = COURSE.vaultRect;
+    c.save();
+    // Shadow cast onto water
+    c.fillStyle = 'rgba(5, 30, 58, 0.36)';
+    c.fillRect(v.x + 6, v.y + 8, v.w, v.h);
+
+    // Brighter manicured Vault putting green
+    c.save();
+    c.beginPath();
+    c.rect(v.x, v.y, v.w, v.h);
+    c.clip();
+    const vg = c.createRadialGradient(COURSE.hole.x, COURSE.hole.y, 14, 500, 370, 210);
+    vg.addColorStop(0, '#59d478');
+    vg.addColorStop(0.55, '#47be65');
+    vg.addColorStop(1, '#38a654');
+    c.fillStyle = vg;
+    c.fillRect(v.x, v.y, v.w, v.h);
+
+    // Subtle concentric green mow rings around the cup
+    c.strokeStyle = 'rgba(255, 255, 230, 0.08)';
+    c.lineWidth = 14;
+    for (let r = 36; r <= 240; r += 36) {
+      c.beginPath();
+      c.arc(COURSE.hole.x, COURSE.hole.y, r, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.restore();
+
+    // Sand #2 sits inside Vault — draw cleanly on top of Vault green!
+    const sb = COURSE.sands[1];
+    c.save();
+    c.translate(sb.x, sb.y);
+    c.beginPath();
+    c.arc(0, 0, sb.r + 2.5, 0, Math.PI * 2);
+    c.fillStyle = '#2d8242';
+    c.fill();
+    const sg = c.createRadialGradient(-sb.r * 0.28, -sb.r * 0.28, 4, 0, 0, sb.r);
+    sg.addColorStop(0, '#f8e1a0');
+    sg.addColorStop(0.72, '#e8c470');
+    sg.addColorStop(1, '#c89e48');
+    c.beginPath();
+    c.arc(0, 0, sb.r, 0, Math.PI * 2);
+    c.fillStyle = sg;
+    c.fill();
+    c.save();
+    c.beginPath();
+    c.arc(0, 0, sb.r, 0, Math.PI * 2);
+    c.clip();
+    c.strokeStyle = 'rgba(110, 74, 20, 0.34)';
+    c.lineWidth = 7;
+    c.beginPath();
+    c.arc(3, 4, sb.r, 0, Math.PI * 2);
+    c.stroke();
+    c.strokeStyle = 'rgba(182, 134, 46, 0.3)';
+    c.lineWidth = 1.6;
+    for (let rr = 9; rr < sb.r - 3; rr += 7) {
+      c.beginPath();
+      c.arc(0, 0, rr, -0.5, Math.PI * 1.1);
+      c.stroke();
+    }
+    c.restore();
+    c.restore();
+
+    // 2. PORTAL A PIER (Limestone & turf dock island: 472..558, 587..683, rx=14)
+    const p = COURSE.pierRect;
+    // Water drop shadow
+    drawRoundedRectPath(c, p.x + 5, p.y + 7, p.w, p.h, p.r);
+    c.fillStyle = 'rgba(5, 28, 55, 0.38)';
+    c.fill();
+
+    // Dressed stone coping base
+    drawRoundedRectPath(c, p.x, p.y, p.w, p.h, p.r);
+    const pierGrad = c.createLinearGradient(p.x, p.y, p.x + p.w, p.y + p.h);
+    pierGrad.addColorStop(0, '#efe7d2');
+    pierGrad.addColorStop(0.5, '#dcd1b7');
+    pierGrad.addColorStop(1, '#bdb093');
+    c.fillStyle = pierGrad;
+    c.fill();
+    c.strokeStyle = '#8b7e64';
+    c.lineWidth = 2;
+    c.stroke();
+
+    // Inner stone inlay / turf pad
+    drawRoundedRectPath(c, p.x + 7, p.y + 7, p.w - 14, p.h - 14, 9);
+    c.fillStyle = '#47b863';
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,255,0.35)';
+    c.lineWidth = 1.5;
+    c.stroke();
+
+    c.restore();
+  }
+
+  buildStaticTerrain();
+
+  // ============================================================================
+  // LIVE ANIMATED RENDERERS
+  // ============================================================================
+  function drawAnimatedWater(c, t) {
+    c.save();
+    c.beginPath();
+    c.moveTo(224, 209); c.lineTo(641, 209); c.lineTo(641, 731);
+    c.lineTo(355, 731); c.lineTo(355, 535); c.lineTo(224, 535);
+    c.closePath();
+    c.clip();
+
+    // Deep sunlit lagoon gradient
+    const wg = c.createLinearGradient(224, 209, 641, 731);
+    wg.addColorStop(0, '#1e88d8');
+    wg.addColorStop(0.5, '#1570bd');
+    wg.addColorStop(1, '#0e5294');
+    c.fillStyle = wg;
+    c.fillRect(220, 205, 425, 535);
+
+    // Drifting caustic shimmer ribbons
+    c.strokeStyle = 'rgba(175, 228, 255, 0.22)';
+    c.lineWidth = 2.4;
+    c.lineCap = 'round';
+    for (let row = 222; row <= 725; row += 22) {
+      const phase = t * 1.4 + row * 0.13;
+      const shift = Math.sin(phase) * 9;
+      c.beginPath();
+      for (let x = 215; x <= 650; x += 30) {
+        const yOff = Math.sin(x * 0.08 + phase) * 3.5;
+        if (x === 215) c.moveTo(x + shift, row + yOff);
+        else c.quadraticCurveTo(x - 15 + shift, row - 5 + yOff, x + shift, row + yOff);
+      }
+      c.stroke();
+    }
+
+    // Subtle specular glints
+    c.fillStyle = 'rgba(235, 249, 255, 0.34)';
+    for (let i = 0; i < 16; i++) {
+      const gx = 245 + ((i * 97) % 380);
+      const gy = 225 + ((i * 131) % 490);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.6 + i * 1.7);
+      if (pulse > 0.65) {
+        c.beginPath();
+        c.ellipse(gx, gy, 5 * pulse, 1.8 * pulse, -0.2, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    // Shoreline foam pulse around water edges & Portal Pier
+    const foamAlpha = 0.22 + 0.1 * Math.sin(t * 2.8);
+    c.strokeStyle = `rgba(218, 243, 255, ${foamAlpha})`;
+    c.lineWidth = 3.5;
+    c.strokeRect(226, 211, 413, 518);
+    // Foam ring around Pier
+    const p = COURSE.pierRect;
+    const fExpand = 2.5 + Math.sin(t * 3.1) * 1.8;
+    drawRoundedRectPath(c, p.x - fExpand, p.y - fExpand, p.w + fExpand * 2, p.h + fExpand * 2, p.r + 3);
+    c.stroke();
+
+    c.restore();
+  }
+
+  function drawConveyor(c, t) {
+    const cv = COURSE.conveyor;
+    c.save();
+    // Recessed shadow & metallic housing
+    drawRoundedRectPath(c, cv.x - 2, cv.y - 2, cv.w + 4, cv.h + 4, 13);
+    c.fillStyle = '#183834';
+    c.fill();
+    c.strokeStyle = '#567872';
+    c.lineWidth = 2.5;
+    c.stroke();
+
+    // Inner belt clip
+    c.save();
+    drawRoundedRectPath(c, cv.x + 2, cv.y + 2, cv.w - 4, cv.h - 4, 10);
+    c.clip();
+
+    const bg = c.createLinearGradient(cv.x, cv.y, cv.x, cv.y + cv.h);
+    bg.addColorStop(0, '#0f5146');
+    bg.addColorStop(0.5, '#146b5c');
+    bg.addColorStop(1, '#0d463d');
+    c.fillStyle = bg;
+    c.fillRect(cv.x, cv.y, cv.w, cv.h);
+
+    // Moving dark rubber treads
+    const treadSpacing = 22;
+    const offset = (t * 95) % treadSpacing;
+    c.strokeStyle = 'rgba(0, 22, 18, 0.34)';
+    c.lineWidth = 3;
+    for (let x = cv.x - treadSpacing + offset; x < cv.x + cv.w + treadSpacing; x += treadSpacing) {
+      c.beginPath();
+      c.moveTo(x, cv.y);
+      c.lineTo(x, cv.y + cv.h);
+      c.stroke();
+    }
+
+    // Animated glowing teal chevrons >>>
+    const chevSpacing = 44;
+    const cOff = (t * 95) % chevSpacing;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    for (let x = cv.x - chevSpacing + cOff; x < cv.x + cv.w + chevSpacing; x += chevSpacing) {
+      const cy = cv.y + cv.h / 2;
+      c.strokeStyle = 'rgba(110, 250, 205, 0.85)';
+      c.lineWidth = 4.2;
+      c.beginPath();
+      c.moveTo(x - 10, cy - 16);
+      c.lineTo(x + 9, cy);
+      c.lineTo(x - 10, cy + 16);
+      c.stroke();
+    }
+
+    // Top/bottom bevel sheen
+    c.fillStyle = 'rgba(255,255,255,0.1)';
+    c.fillRect(cv.x, cv.y + 2, cv.w, 6);
+    c.fillStyle = 'rgba(0,0,0,0.22)';
+    c.fillRect(cv.x, cv.y + cv.h - 8, cv.w, 6);
+    c.restore();
+
+    // Brass end-roller rivets
+    for (const rx of [cv.x + 8, cv.x + cv.w - 8]) {
+      for (const ry of [cv.y + 9, cv.y + cv.h - 9]) {
+        c.fillStyle = '#dfba63';
+        c.beginPath();
+        c.arc(rx, ry, 2.8, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  function drawSwitchAndWire(c, t) {
+    // 1. Embedded Conduit Wire (Switch -> Gate)
+    const pts = COURSE.wirePoints;
+    c.save();
+    // Dark inlaid conduit channel
+    c.beginPath();
+    c.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
+    c.strokeStyle = 'rgba(20, 40, 26, 0.55)';
+    c.lineWidth = 7;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.stroke();
+
+    // Glowing dashed wire core
+    c.beginPath();
+    c.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
+    const active = state.switchPressed;
+    c.strokeStyle = active ? '#4ade80' : (state.gateClangFlash > 0 ? '#ff4d8d' : '#d6457b');
+    c.lineWidth = 3.2;
+    c.setLineDash([7, 6]);
+    c.lineDashOffset = active ? -t * 48 : -t * 12;
+    c.stroke();
+    c.setLineDash([]);
+    c.restore();
+
+    // 2. Mechanical Floor Pressure Switch at (715, 285)
+    const sw = COURSE.switchPlate;
+    c.save();
+    c.translate(sw.x, sw.y);
+
+    // Outer recessed brass socket
+    drawRoundedRectPath(c, -sw.w / 2 - 2, -sw.h / 2 - 2, sw.w + 4, sw.h + 4, 9);
+    c.fillStyle = '#3a2c24';
+    c.fill();
+    c.strokeStyle = '#c9a054';
+    c.lineWidth = 2.4;
+    c.stroke();
+
+    // Raised/depressed pressure plate
+    const pressOffset = active ? 2 : 0;
+    if (!active) {
+      drawRoundedRectPath(c, -sw.w / 2 + 2, -sw.h / 2 + 4, sw.w - 4, sw.h - 4, 7);
+      c.fillStyle = '#751138';
+      c.fill();
+    }
+    drawRoundedRectPath(c, -sw.w / 2 + 2, -sw.h / 2 + 1 + pressOffset, sw.w - 4, sw.h - 5, 7);
+    const pg = c.createLinearGradient(0, -sw.h / 2, 0, sw.h / 2);
+    if (active) {
+      pg.addColorStop(0, '#4ade80');
+      pg.addColorStop(1, '#15803d');
+    } else {
+      pg.addColorStop(0, '#f472b6');
+      pg.addColorStop(1, '#be185d');
+    }
+    c.fillStyle = pg;
+    c.fill();
+
+    // Inner embossed pad
+    drawRoundedRectPath(c, -12, -9 + pressOffset, 24, 18, 4);
+    c.fillStyle = active ? '#bbf7d0' : '#fbcfe8';
+    c.fill();
+    c.strokeStyle = active ? '#166534' : '#9d174d';
+    c.lineWidth = 1.8;
+    c.stroke();
+
+    // Status LED dot
+    const glow = 0.65 + 0.35 * Math.sin(t * (active ? 6 : 3.2));
+    c.fillStyle = active ? `rgba(22, 163, 74, ${glow})` : `rgba(190, 24, 93, ${glow})`;
+    c.beginPath();
+    c.arc(0, pressOffset, 3.6, 0, Math.PI * 2);
+    c.fill();
+
+    c.restore();
+  }
+
+  function drawGate(c, t) {
+    const g = COURSE.gate;
+    const open = state.gateOpenProgress;
+    const fullH = g.y2 - g.y1;
+    const curH = fullH * (1 - open);
+
+    c.save();
+    // Brushed steel threshold strip across doorway floor
+    c.fillStyle = '#8b9496';
+    c.fillRect(g.x - 7, g.y1, 14, fullH);
+    c.fillStyle = '#4e5659';
+    c.fillRect(g.x - 2, g.y1 + 2, 4, fullH - 4);
+
+    // Subtle green floor arrow once unlocked
+    if (open > 0.35) {
+      c.globalAlpha = clamp((open - 0.35) / 0.65, 0, 1) * (0.55 + 0.25 * Math.sin(t * 5));
+      c.strokeStyle = '#86efac';
+      c.lineWidth = 2.6;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      const midY = (g.y1 + g.y2) / 2;
+      c.beginPath();
+      c.moveTo(g.x + 12, midY - 8);
+      c.lineTo(g.x + 2, midY);
+      c.lineTo(g.x + 12, midY + 8);
+      c.stroke();
+      c.globalAlpha = 1;
+    }
+
+    // Sliding physical locked gate bar (retracts upward into wall pocket at y=342)
+    if (curH > 1.5) {
+      // Shadow onto turf
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.fillRect(g.x - 4, g.y1 + 4, 15, curH);
+
+      c.save();
+      drawRoundedRectPath(c, g.x - 7, g.y1, 14, curH, 3);
+      c.clip();
+
+      const flash = state.gateClangFlash > 0 ? 1 : 0;
+      c.fillStyle = flash ? '#ff85b3' : '#9f1239';
+      c.fillRect(g.x - 7, g.y1, 14, curH);
+
+      // Warning diagonal brass/pink stripes
+      c.strokeStyle = flash ? '#ffffff' : '#fda4af';
+      c.lineWidth = 3.2;
+      for (let sy = g.y1 - 14; sy < g.y1 + curH + 14; sy += 14) {
+        c.beginPath();
+        c.moveTo(g.x - 8, sy + 10);
+        c.lineTo(g.x + 8, sy - 2);
+        c.stroke();
+      }
+      c.restore();
+
+      // Gate heavy frame border
+      drawRoundedRectPath(c, g.x - 7, g.y1, 14, curH, 3);
+      c.strokeStyle = '#4c0519';
+      c.lineWidth = 2.4;
+      c.stroke();
+    }
+
+    // Brass hinge caps at doorway jambs
+    for (const py of [g.y1, g.y2]) {
+      c.fillStyle = state.switchPressed ? '#4ade80' : '#e11d48';
+      c.beginPath();
+      c.arc(g.x, py, 5.2, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#291810';
+      c.lineWidth = 1.8;
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  function drawPortals(c, t) {
+    for (const p of COURSE.portals) {
+      c.save();
+      c.translate(p.x, p.y);
+
+      const flashBoost = state.portalFlash * 10;
+
+      // Ambient arcane outer halo
+      const halo = c.createRadialGradient(0, 0, 8, 0, 0, p.r + 12 + flashBoost);
+      halo.addColorStop(0, 'rgba(167, 139, 250, 0.55)');
+      halo.addColorStop(0.65, 'rgba(124, 58, 237, 0.25)');
+      halo.addColorStop(1, 'rgba(124, 58, 237, 0)');
+      c.fillStyle = halo;
+      c.beginPath();
+      c.arc(0, 0, p.r + 12 + flashBoost, 0, Math.PI * 2);
+      c.fill();
+
+      // Ornate recessed obsidian-gold ring
+      c.beginPath();
+      c.arc(0, 0, p.r + 1.5, 0, Math.PI * 2);
+      c.fillStyle = '#2b1354';
+      c.fill();
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 2.6;
+      c.stroke();
+
+      // Swirling violet vortex core
+      const cg = c.createRadialGradient(0, 0, 2, 0, 0, p.r - 1);
+      cg.addColorStop(0, '#ffffff');
+      cg.addColorStop(0.28, '#c4b5fd');
+      cg.addColorStop(0.68, '#7c3aed');
+      cg.addColorStop(1, '#3b0764');
+      c.fillStyle = cg;
+      c.beginPath();
+      c.arc(0, 0, p.r - 1.5, 0, Math.PI * 2);
+      c.fill();
+
+      // Rotating twin spiral arms
+      c.save();
+      c.rotate(t * (p.id === 'A' ? 2.6 : -2.6));
+      for (let arm = 0; arm < 2; arm++) {
+        c.rotate(Math.PI);
+        c.beginPath();
+        for (let a = 0; a < Math.PI * 2.4; a += 0.22) {
+          const rr = 2 + a * 2.3;
+          const sx = Math.cos(a) * rr;
+          const sy = Math.sin(a) * rr;
+          if (a === 0) c.moveTo(sx, sy); else c.lineTo(sx, sy);
+        }
+        c.strokeStyle = arm === 0 ? 'rgba(245, 240, 255, 0.88)' : 'rgba(196, 181, 253, 0.65)';
+        c.lineWidth = 2.4;
+        c.lineCap = 'round';
+        c.stroke();
+      }
+      c.restore();
+
+      // Orbiting stardust sparkles
+      for (let k = 0; k < 4; k++) {
+        const ang = t * 1.9 + k * (Math.PI / 2);
+        const rad = p.r - 3 + Math.sin(t * 4 + k) * 2.5;
+        c.fillStyle = '#f5f3ff';
+        c.beginPath();
+        c.arc(Math.cos(ang) * rad, Math.sin(ang) * rad, 1.9, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      c.restore();
+    }
+  }
+
+  function drawRamp(c) {
+    const r = COURSE.ramp;
+    c.save();
+
+    // Elevated drop shadow under eastern launch lip
+    c.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    c.beginPath();
+    c.moveTo(r.x + 6, r.y + r.h);
+    c.lineTo(r.x + r.w + 9, r.y + r.h + 5);
+    c.lineTo(r.x + r.w + 9, r.y + 6);
+    c.lineTo(r.x + r.w, r.y);
+    c.closePath();
+    c.fill();
+
+    // Sloping cedar ramp deck (gradient darker at west entry, bright sunlit at east lip!)
+    const rg = c.createLinearGradient(r.x, r.y, r.x + r.w, r.y);
+    rg.addColorStop(0, '#a66b38');
+    rg.addColorStop(0.55, '#d9985a');
+    rg.addColorStop(1, '#f3be81');
+    drawRoundedRectPath(c, r.x, r.y, r.w, r.h, 4);
+    c.fillStyle = rg;
+    c.fill();
+
+    // Slatted wooden planks
+    c.strokeStyle = 'rgba(84, 46, 18, 0.34)';
+    c.lineWidth = 1.5;
+    for (let px = r.x + 10; px < r.x + r.w; px += 10) {
+      c.beginPath();
+      c.moveTo(px, r.y + 3);
+      c.lineTo(px, r.y + r.h - 3);
+      c.stroke();
+    }
+
+    // Crisp side trim rails
+    c.fillStyle = '#73441e';
+    c.fillRect(r.x, r.y, r.w, 4);
+    c.fillRect(r.x, r.y + r.h - 4, r.w, 4);
+
+    // Painted launch chevron arrow pointing EAST over water
+    const cy = r.y + r.h / 2;
+    c.strokeStyle = '#fffaf0';
+    c.lineWidth = 4;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.beginPath();
+    c.moveTo(r.x + 14, cy);
+    c.lineTo(r.x + r.w - 14, cy);
+    c.stroke();
+    c.fillStyle = '#fffaf0';
+    c.beginPath();
+    c.moveTo(r.x + r.w - 6, cy);
+    c.lineTo(r.x + r.w - 20, cy - 10);
+    c.lineTo(r.x + r.w - 20, cy + 10);
+    c.closePath();
+    c.fill();
+
+    // Bright beveled launch lip edge
+    c.strokeStyle = '#5c3314';
+    c.lineWidth = 2;
+    drawRoundedRectPath(c, r.x, r.y, r.w, r.h, 4);
+    c.stroke();
+    c.restore();
+  }
+
+  function drawStarPath(c, rOuter, rInner) {
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 === 0 ? rOuter : rInner;
+      const sx = Math.cos(a) * rr;
+      const sy = Math.sin(a) * rr;
+      if (i === 0) c.moveTo(sx, sy); else c.lineTo(sx, sy);
+    }
+    c.closePath();
+  }
+
+  function drawBumpers(c) {
+    for (const b of COURSE.bumpers) {
+      c.save();
+      c.translate(b.x, b.y);
+      const scale = 1 + b.pulse * 0.24;
+      c.scale(scale, scale);
+
+      // Drop shadow
+      c.save();
+      c.translate(3, 5);
+      drawStarPath(c, 20, 9.5);
+      c.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      c.fill();
+      c.restore();
+
+      // Glossy crimson/gold pinball star bumper body
+      drawStarPath(c, 19.5, 9.2);
+      const bg = c.createRadialGradient(-4, -5, 2, 0, 0, 20);
+      bg.addColorStop(0, b.pulse > 0.1 ? '#fff7c2' : '#ffdf78');
+      bg.addColorStop(0.55, b.pulse > 0.1 ? '#ff9f1c' : '#e05336');
+      bg.addColorStop(1, '#991b1b');
+      c.fillStyle = bg;
+      c.fill();
+      c.strokeStyle = '#4a1414';
+      c.lineWidth = 2.2;
+      c.lineJoin = 'round';
+      c.stroke();
+
+      // Inner ivory cap star
+      drawStarPath(c, 10.5, 5);
+      c.fillStyle = '#fffaf0';
+      c.fill();
+
+      // Center brass rivet
+      c.fillStyle = '#d99726';
+      c.beginPath();
+      c.arc(0, 0, 3.2, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+  }
+
+  function drawWalls(c) {
+    // 1. Cast shadows of all walls onto turf
+    c.save();
+    c.strokeStyle = 'rgba(8, 28, 14, 0.36)';
+    c.lineWidth = 10.5;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.beginPath();
+    for (const w of COURSE.walls) {
+      c.moveTo(w.x1 + 4, w.y1 + 5);
+      c.lineTo(w.x2 + 4, w.y2 + 5);
+    }
+    c.stroke();
+
+    // 2. Outer dark cedar rail outline (exact 9px width matching my-hole.svg!)
+    c.strokeStyle = '#3d2210';
+    c.lineWidth = 10;
+    c.beginPath();
+    for (const w of COURSE.walls) {
+      c.moveTo(w.x1, w.y1);
+      c.lineTo(w.x2, w.y2);
+    }
+    c.stroke();
+
+    // 3. Warm varnished mahogany top face
+    c.strokeStyle = '#7c4c27';
+    c.lineWidth = 6.2;
+    c.beginPath();
+    for (const w of COURSE.walls) {
+      c.moveTo(w.x1, w.y1);
+      c.lineTo(w.x2, w.y2);
+    }
+    c.stroke();
+
+    // 4. Sunlit top-left specular rail highlight
+    c.strokeStyle = 'rgba(245, 206, 152, 0.42)';
+    c.lineWidth = 2;
+    c.beginPath();
+    for (const w of COURSE.walls) {
+      c.moveTo(w.x1 - 1, w.y1 - 1);
+      c.lineTo(w.x2 - 1, w.y2 - 1);
+    }
+    c.stroke();
+
+    // 5. Brass corner cap bolts at unique vertices
+    const seen = new Set();
+    for (const w of COURSE.walls) {
+      for (const [vx, vy] of [[w.x1, w.y1], [w.x2, w.y2]]) {
+        const key = `${vx},${vy}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        c.fillStyle = '#c89b44';
+        c.beginPath();
+        c.arc(vx, vy, 3, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  function drawWindmill(c, t) {
+    const wm = COURSE.windmill;
+    c.save();
+
+    // 1. Stone tunnel floor passage strip under archway (y=608..662)
+    c.fillStyle = state.windmillBlocked ? 'rgba(180, 35, 65, 0.25)' : 'rgba(20, 165, 85, 0.2)';
+    c.fillRect(wm.x - 16, wm.gapY1, 32, wm.gapY2 - wm.gapY1);
+    c.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    c.lineWidth = 1.2;
+    c.strokeRect(wm.x - 14, wm.gapY1 + 2, 28, wm.gapY2 - wm.gapY1 - 4);
+
+    // 2. Physical sweeping sail barricade across the doorway throat when BLOCKED
+    // Compute normalized sweep progress so the blade visibly sweeps up/down across the doorway!
+    const phase = ((state.windmillAngle % (Math.PI / 2)) + (Math.PI / 2)) % (Math.PI / 2);
+    const norm = phase / (Math.PI / 2); // 0..1 per blade cycle
+    // Blocked window: norm in [0.0..0.38] (sweep across doorway!)
+    if (norm < 0.42) {
+      const sweepPos = lerp(wm.gapY1 - 14, wm.gapY2 + 14, norm / 0.42);
+      c.save();
+      c.beginPath();
+      c.rect(wm.x - 18, wm.gapY1, 36, wm.gapY2 - wm.gapY1);
+      c.clip();
+      // Blade shadow across archway
+      c.fillStyle = 'rgba(0, 0, 0, 0.32)';
+      c.fillRect(wm.x - 9, sweepPos - 14, 18, 32);
+      // Heavy red/cream lattice blade blocking doorway
+      c.fillStyle = '#c23b2b';
+      c.fillRect(wm.x - 6, sweepPos - 15, 12, 30);
+      c.strokeStyle = '#fff5e0';
+      c.lineWidth = 1.6;
+      c.strokeRect(wm.x - 6, sweepPos - 15, 12, 30);
+      c.restore();
+    }
+
+    // 3. Circular 2.5D Dutch Windmill Tower Roof centered at (220, 635), r=22 (matches blueprint ⊗!)
+    c.translate(wm.x, wm.y);
+
+    // Tower shadow
+    c.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    c.beginPath();
+    c.arc(5, 6, wm.r + 1, 0, Math.PI * 2);
+    c.fill();
+
+    // Terracotta shingled roof dome
+    const roofGrad = c.createRadialGradient(-6, -6, 3, 0, 0, wm.r);
+    roofGrad.addColorStop(0, '#e87a56');
+    roofGrad.addColorStop(0.65, '#b8422b');
+    roofGrad.addColorStop(1, '#752316');
+    c.fillStyle = roofGrad;
+    c.beginPath();
+    c.arc(0, 0, wm.r, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#47150d';
+    c.lineWidth = 2.4;
+    c.stroke();
+
+    // 4 Rotating Wooden Lattice Windmill Sails (visually matches the X inside the circle!)
+    c.save();
+    c.rotate(state.windmillAngle);
+    for (let i = 0; i < 4; i++) {
+      c.rotate(Math.PI / 2);
+      // Sail shadow
+      c.fillStyle = 'rgba(0,0,0,0.22)';
+      c.fillRect(3, -3, 30, 9);
+      // Main wooden spar
+      c.fillStyle = '#5c3317';
+      c.fillRect(0, -2.5, 31, 5);
+      // Cream canvas sail vane
+      c.fillStyle = i % 2 === 0 ? '#fdf4df' : '#f3dfc0';
+      c.fillRect(8, 2, 22, 7.5);
+      c.strokeStyle = '#6b3e1d';
+      c.lineWidth = 1.3;
+      c.strokeRect(8, 2, 22, 7.5);
+      // Lattice ribs
+      c.beginPath();
+      c.moveTo(15, 2); c.lineTo(15, 9.5);
+      c.moveTo(22, 2); c.lineTo(22, 9.5);
+      c.stroke();
+    }
+    c.restore();
+
+    // Center brass roof cap + live open/blocked lamp
+    c.fillStyle = '#e5b84f';
+    c.beginPath();
+    c.arc(0, 0, 6.5, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#4a2c18';
+    c.lineWidth = 1.8;
+    c.stroke();
+
+    c.fillStyle = state.windmillBlocked ? '#ff3355' : '#22c55e';
+    c.beginPath();
+    c.arc(0, 0, 3.2, 0, Math.PI * 2);
+    c.fill();
+
+    c.restore();
+  }
+
+  function drawHoleAndFlag(c, t) {
+    const h = COURSE.hole;
+    c.save();
+    c.translate(h.x, h.y);
+
+    // Outer white PVC cup rim
+    c.beginPath();
+    c.arc(0, 0, h.r + 1.5, 0, Math.PI * 2);
+    c.fillStyle = '#f3f1e8';
+    c.fill();
+
+    // Deep dark recessed hole cup
+    const cg = c.createRadialGradient(2, 2, 2, 0, 0, h.r);
+    cg.addColorStop(0, '#090b0c');
+    cg.addColorStop(0.75, '#191d1f');
+    cg.addColorStop(1, '#343b3e');
+    c.beginPath();
+    c.arc(0, 0, h.r - 1.2, 0, Math.PI * 2);
+    c.fillStyle = cg;
+    c.fill();
+
+    // Gently fade flag when ball gets very close so player sees the cup cleanly
+    const distBall = Math.hypot(state.ball.x - h.x, state.ball.y - h.y);
+    const flagAlpha = state.won ? 0.32 : clamp((distBall - 18) / 38, 0.32, 1);
+
+    c.save();
+    c.globalAlpha = flagAlpha;
+
+    // Pole ground shadow
+    c.strokeStyle = 'rgba(0, 0, 0, 0.22)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(22, 12);
+    c.stroke();
+
+    // Sleek vertical flag pole (height 40px matching my-hole.svg!)
+    c.strokeStyle = '#ece8dc';
+    c.lineWidth = 3.2;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(0, -40);
+    c.stroke();
+    c.strokeStyle = '#2a2824';
+    c.lineWidth = 1.2;
+    c.stroke();
+
+    // Waving crimson pennant flag (matches #e23b3b)
+    const wave = Math.sin(t * 5.2) * 2.6;
+    c.beginPath();
+    c.moveTo(0, -40);
+    c.quadraticCurveTo(14, -36 + wave * 0.6, 28, -31 + wave);
+    c.quadraticCurveTo(14, -25 + wave * 0.4, 0, -22);
+    c.closePath();
+    const fg = c.createLinearGradient(0, -40, 28, -22);
+    fg.addColorStop(0, '#f24b4b');
+    fg.addColorStop(1, '#b91c1c');
+    c.fillStyle = fg;
+    c.fill();
+    c.strokeStyle = '#7f1d1d';
+    c.lineWidth = 1.4;
+    c.stroke();
+
+    // Gold finial knob
+    c.fillStyle = '#f2c14e';
+    c.beginPath();
+    c.arc(0, -41, 2.5, 0, Math.PI * 2);
+    c.fill();
+
+    c.restore();
+    c.restore();
+  }
+
+  function drawAimPreview(c) {
+    if (!state.aim.active || state.aim.power < 0.04) return;
+    const b = state.ball;
+    const len = Math.hypot(state.aim.dx, state.aim.dy);
+    if (len < 1) return;
+    const ux = state.aim.dx / len;
+    const uy = state.aim.dy / len;
+    const pwr = state.aim.power;
+
+    // Color shifts smoothly emerald -> amber -> crimson with power
+    const hue = lerp(138, 6, pwr);
+    const aimColor = `hsl(${hue}, 82%, 52%)`;
+
+    c.save();
+
+    // Pull-back elastic slingshot handle behind ball
+    const pullDist = 20 + pwr * 95;
+    const hx = b.x - ux * pullDist;
+    const hy = b.y - uy * pullDist;
+
+    c.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+    c.lineWidth = 3;
+    c.setLineDash([5, 5]);
+    c.beginPath();
+    c.moveTo(b.x, b.y);
+    c.lineTo(hx, hy);
+    c.stroke();
+    c.setLineDash([]);
+
+    // Pull handle knob
+    c.fillStyle = aimColor;
+    c.beginPath();
+    c.arc(hx, hy, 7.5, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 2.2;
+    c.stroke();
+
+    // Forward dotted trajectory line + 1-bounce reflection preview!
+    const segs = [...COURSE.walls];
+    if (!state.switchPressed) {
+      segs.push({ x1: COURSE.gate.x, y1: COURSE.gate.y1, x2: COURSE.gate.x, y2: COURSE.gate.y2 });
+    }
+    const previewDist = 75 + pwr * 155;
+    const hit = raycastSegments(b.x, b.y, ux, uy, previewDist, segs);
+
+    const drawDots = (x1, y1, x2, y2, alphaStart, alphaEnd) => {
+      const d = Math.hypot(x2 - x1, y2 - y1);
+      const step = 12;
+      for (let s = 18; s < d; s += step) {
+        const frac = s / Math.max(1, d);
+        const px = x1 + ((x2 - x1) / d) * s;
+        const py = y1 + ((y2 - y1) / d) * s;
+        c.fillStyle = aimColor;
+        c.globalAlpha = lerp(alphaStart, alphaEnd, frac);
+        c.beginPath();
+        c.arc(px, py, lerp(4.2, 2.2, frac), 0, Math.PI * 2);
+        c.fill();
+      }
+    };
+
+    if (hit) {
+      // Back off by ball radius along ray
+      const hx2 = hit.x - ux * (BALL_R + 3);
+      const hy2 = hit.y - uy * (BALL_R + 3);
+      drawDots(b.x, b.y, hx2, hy2, 0.95, 0.6);
+      // Bounce preview segment
+      const dot = ux * hit.nx + uy * hit.ny;
+      const rx = ux - 2 * dot * hit.nx;
+      const ry = uy - 2 * dot * hit.ny;
+      const rem = Math.min(80, Math.max(24, previewDist - hit.t));
+      drawDots(hx2, hy2, hx2 + rx * rem, hy2 + ry * rem, 0.58, 0.12);
+    } else {
+      drawDots(b.x, b.y, b.x + ux * previewDist, b.y + uy * previewDist, 0.95, 0.18);
+    }
+
+    // Power percentage pill next to pull knob
+    c.globalAlpha = 1;
+    const label = `${Math.round(pwr * 100)}%`;
+    c.font = '900 12px "Trebuchet MS", sans-serif';
+    const tw = c.measureText(label).width;
+    const bx = clamp(hx - tw / 2 - 8, 52, 740);
+    const by = clamp(hy - 28, 92, 710);
+    drawRoundedRectPath(c, bx, by, tw + 16, 20, 6);
+    c.fillStyle = 'rgba(20, 20, 20, 0.85)';
+    c.fill();
+    c.fillStyle = '#ffffff';
+    c.fillText(label, bx + 8, by + 14);
+
+    c.restore();
+  }
+
+  function drawBall(c) {
+    const b = state.ball;
+    if (b.inWaterTimer > 0.12) return; // submerged after splash!
+
+    // Subtle speed trail
+    if (b.trail.length > 1 && b.sinking === 0) {
+      c.save();
+      for (let i = 1; i < b.trail.length; i++) {
+        const prev = b.trail[i - 1];
+        const curr = b.trail[i];
+        if (Math.hypot(curr.x - prev.x, curr.y - prev.y) > 80) continue; // skip across portal warp
+        const frac = i / b.trail.length;
+        c.strokeStyle = curr.color || 'rgba(255, 255, 255, 0.45)';
+        c.globalAlpha = frac * 0.45;
+        c.lineWidth = BALL_R * 1.15 * frac;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(prev.x, prev.y);
+        c.lineTo(curr.x, curr.y);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    const sinkScale = 1 - b.sinking * 0.72;
+    const airScale = 1 + b.z * 0.0085;
+    const radius = BALL_R * sinkScale * airScale;
+
+    c.save();
+
+    // Ground shadow (separates & softens realistically during Ramp jump!)
+    const shadowOffX = 3 + b.z * 0.42;
+    const shadowOffY = 4 + b.z * 0.58;
+    const shadowScale = clamp(1 - b.z * 0.0045, 0.48, 1) * sinkScale;
+    const shadowAlpha = clamp(0.36 - b.z * 0.0028, 0.11, 0.36) * (1 - b.sinking);
+    c.fillStyle = `rgba(0, 0, 0, ${shadowAlpha})`;
+    c.beginPath();
+    c.ellipse(b.x + shadowOffX, b.y + shadowOffY, BALL_R * shadowScale, BALL_R * 0.85 * shadowScale, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Ball position rises visually with height z!
+    const drawX = b.x;
+    const drawY = b.y - b.z * 0.65;
+
+    c.globalAlpha = 1 - b.sinking * 0.85;
+    const grad = c.createRadialGradient(drawX - radius * 0.32, drawY - radius * 0.34, radius * 0.12, drawX, drawY, radius);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.65, '#f2f0e8');
+    grad.addColorStop(1, '#b8b4a6');
+    c.fillStyle = grad;
+    c.beginPath();
+    c.arc(drawX, drawY, radius, 0, Math.PI * 2);
+    c.fill();
+
+    // Subtle crisp outline + specular glint
+    c.strokeStyle = 'rgba(30, 30, 30, 0.55)';
+    c.lineWidth = 1.2;
+    c.stroke();
+
+    c.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    c.beginPath();
+    c.arc(drawX - radius * 0.3, drawY - radius * 0.32, radius * 0.24, 0, Math.PI * 2);
+    c.fill();
+
+    c.restore();
+  }
+
+  function drawEffects(c) {
+    // Expanding ripples
+    for (const r of state.ripples) {
+      const p = r.t / r.duration;
+      c.save();
+      c.strokeStyle = r.color;
+      c.globalAlpha = (1 - p) * 0.85;
+      c.lineWidth = 3 * (1 - p) + 0.8;
+      c.beginPath();
+      c.arc(r.x, r.y, lerp(6, r.maxR, p), 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+    }
+    // Particles
+    for (const pt of state.particles) {
+      const p = pt.life / pt.maxLife;
+      c.save();
+      c.fillStyle = pt.color;
+      c.globalAlpha = clamp(p, 0, 1);
+      c.beginPath();
+      c.arc(pt.x, pt.y, pt.size * (0.4 + 0.6 * p), 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+  }
+
+  // ============================================================================
+  // REAL PHYSICS SIMULATION (Fixed Substepped Integration)
+  // ============================================================================
+  const MAX_PULL = 165;
+  const MAX_SPEED = 880;
+  const GRAVITY = 1100;
+
+  function collideCircleWithSegment(b, x1, y1, x2, y2, halfT, restitution, onHit) {
+    const cp = closestPointOnSegment(b.x, b.y, x1, y1, x2, y2);
+    const dx = b.x - cp.x;
+    const dy = b.y - cp.y;
+    const dist = Math.hypot(dx, dy);
+    const minDist = BALL_R + halfT;
+    if (dist < minDist && dist > 1e-6) {
+      const nx = dx / dist;
+      const ny = dy / dist;
+      // Push out of penetration
+      b.x += nx * (minDist - dist);
+      b.y += ny * (minDist - dist);
+      const vn = b.vx * nx + b.vy * ny;
+      if (vn < 0) {
+        b.vx -= (1 + restitution) * vn * nx;
+        b.vy -= (1 + restitution) * vn * ny;
+        if (onHit) onHit(Math.abs(vn));
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function stepPhysics(dt) {
+    const b = state.ball;
+    state.time += dt;
+
+    // Animate Windmill smoothly
+    state.windmillAngle += COURSE.windmill.speed * dt;
+    const wmPhase = ((state.windmillAngle % (Math.PI / 2)) + (Math.PI / 2)) % (Math.PI / 2);
+    const wmNorm = wmPhase / (Math.PI / 2);
+    state.windmillBlocked = wmNorm < 0.36; // ~36% blocked, ~64% open — crisp, fair rhythm!
+
+    // Animate Gate retraction once switch is pressed
+    if (state.switchPressed && state.gateOpenProgress < 1) {
+      state.gateOpenProgress = Math.min(1, state.gateOpenProgress + dt * 2.5);
+    }
+
+    // Decay visual flashes & bumper pulses
+    state.portalFlash = Math.max(0, state.portalFlash - dt * 2.2);
+    state.switchFlash = Math.max(0, state.switchFlash - dt * 2.0);
+    state.gateClangFlash = Math.max(0, state.gateClangFlash - dt * 3.5);
+    state.screenShake = Math.max(0, state.screenShake - dt * 18);
+    for (const bmp of COURSE.bumpers) {
+      bmp.pulse = Math.max(0, bmp.pulse - dt * 4.2);
+    }
+
+    // Update particles & ripples
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.94;
+      p.vy *= 0.94;
+      p.life -= dt;
+      if (p.life <= 0) state.particles.splice(i, 1);
+    }
+    for (let i = state.ripples.length - 1; i >= 0; i--) {
+      const r = state.ripples[i];
+      r.t += dt;
+      if (r.t >= r.duration) state.ripples.splice(i, 1);
+    }
+
+    // Handle Cup Sinking Win Animation
+    if (b.sinking > 0) {
+      b.sinking = Math.min(1, b.sinking + dt * 3.2);
+      b.x = lerp(b.x, COURSE.hole.x, dt * 12);
+      b.y = lerp(b.y, COURSE.hole.y, dt * 12);
+      if (b.sinking >= 1 && !state.won) {
+        triggerWin();
+      }
+      return;
+    }
+
+    // Handle Water Splash Recovery Timer
+    if (b.inWaterTimer > 0) {
+      b.inWaterTimer -= dt;
+      if (b.inWaterTimer <= 0) {
+        b.inWaterTimer = 0;
+        b.x = state.lastShotPos.x;
+        b.y = state.lastShotPos.y;
+        b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0;
+        b.trail = [];
+        updateHUD();
+      }
+      return;
+    }
+
+    b.portalCooldown = Math.max(0, b.portalCooldown - dt);
+    b.rampCooldown = Math.max(0, b.rampCooldown - dt);
+
+    const speed = Math.hypot(b.vx, b.vy);
+    const airborne = b.z > 0.05 || b.vz > 0;
+    const onConveyor = !airborne && isPointOnConveyor(b.x, b.y);
+
+    // If stationary and not on a conveyor, nothing to integrate
+    if (speed < 0.01 && !airborne && !onConveyor) return;
+
+    // 1. Substepped motion integration
+    const substeps = 6;
+    const sdt = dt / substeps;
+
+    for (let step = 0; step < substeps; step++) {
+      if (b.inWaterTimer > 0 || b.sinking > 0) break;
+
+      const isAir = b.z > 0.05 || b.vz > 0;
+
+      // Apply external surface accelerations
+      if (!isAir) {
+        // Conveyor belt continuous push EAST!
+        if (isPointOnConveyor(b.x, b.y)) {
+          state.usedConveyor = true;
+          const cv = COURSE.conveyor;
+          if (b.vx < 520) {
+            b.vx += cv.dirX * cv.accel * sdt;
+          }
+          // Gentle lateral centering guide on conveyor belt
+          const midY = cv.y + cv.h / 2;
+          b.vy += clamp((midY - b.y) * 0.9, -45, 45) * sdt;
+        }
+
+        // Friction (normal turf vs heavy sand bunker)
+        const spd = Math.hypot(b.vx, b.vy);
+        if (spd > 0.001) {
+          const inSand = isPointInSand(b.x, b.y);
+          if (inSand) {
+            state.touchedSand = true;
+            if (spd > 65 && Math.random() < 0.14) {
+              spawnParticles(b.x, b.y, 1, '#f3d58d', 15, 55, 0.2, 0.42, 2, 3.8);
+            }
+          }
+          const decel = inSand ? (1050 + 3.8 * spd) : (260 + 0.45 * spd);
+          const nextSpd = Math.max(0, spd - decel * sdt);
+          const ratio = nextSpd / spd;
+          b.vx *= ratio;
+          b.vy *= ratio;
+        }
+      } else {
+        // Minimal aerodynamic drag while jumping off ramp
+        b.vx *= Math.pow(0.94, sdt);
+        b.vy *= Math.pow(0.94, sdt);
+        b.vz -= GRAVITY * sdt;
+        b.z += b.vz * sdt;
+        if (b.z <= 0) {
+          b.z = 0;
+          if (isPointInWater(b.x, b.y)) {
+            triggerWaterSplash();
+            break;
+          }
+          // Small realistic turf landing bounce
+          if (Math.abs(b.vz) > 105) {
+            b.vz = -b.vz * 0.24;
+            sfx.playWall(180);
+            spawnParticles(b.x, b.y, 6, '#a7f3d0', 20, 75, 0.18, 0.35, 1.8, 3.2);
+          } else {
+            b.vz = 0;
+          }
+        }
+      }
+
+      // Advance position
+      b.x += b.vx * sdt;
+      b.y += b.vy * sdt;
+
+      // 2. Wall collisions (tall boundary walls always collide)
+      for (const w of COURSE.walls) {
+        collideCircleWithSegment(b, w.x1, w.y1, w.x2, w.y2, WALL_HALF_T, 0.78, (imp) => {
+          if (imp > 35) {
+            sfx.playWall(imp);
+            spawnParticles(b.x, b.y, 3, '#f6e3ba', 20, 80, 0.14, 0.28, 1.5, 2.8);
+          }
+        });
+      }
+
+      // 3. Locked Vault Gate collision (active portion retracts upward as gate opens)
+      const g = COURSE.gate;
+      const activeGateBottom = lerp(g.y2, g.y1, state.gateOpenProgress);
+      if (activeGateBottom - g.y1 > 2) {
+        collideCircleWithSegment(b, g.x, g.y1, g.x, activeGateBottom, g.halfT, 0.72, (imp) => {
+          if (imp > 30) {
+            sfx.playClang();
+            state.gateClangFlash = 1;
+            spawnParticles(b.x, b.y, 7, '#fda4af', 45, 150, 0.18, 0.38, 2, 3.6);
+            if (!state.switchPressed) {
+              showToast('GATE LOCKED — HIT THE SWITCH!', '#be185d');
+            }
+          }
+        });
+      }
+
+      // 4. Moving Windmill Gate collision (when blades sweep across archway)
+      const wm = COURSE.windmill;
+      if (state.windmillBlocked && b.z < 20) {
+        // Prevent crushing ball already deep inside archway center
+        const inArchY = b.y > wm.gapY1 - 4 && b.y < wm.gapY2 + 4;
+        if (inArchY && Math.abs(b.x - wm.x) < BALL_R + 5) {
+          const pushDir = b.x < wm.x ? -1 : 1;
+          b.x = wm.x + pushDir * (BALL_R + 5.5);
+          if (b.vx * pushDir < 0) {
+            b.vx = -b.vx * 0.78 + pushDir * 65;
+            sfx.playWall(260);
+            spawnParticles(wm.x, b.y, 6, '#fde68a', 40, 140, 0.18, 0.35, 2, 3.4);
+          }
+        }
+      }
+
+      // 5. Star Bumper collisions (grounded / low)
+      if (b.z < 18) {
+        for (const bmp of COURSE.bumpers) {
+          const dx = b.x - bmp.x;
+          const dy = b.y - bmp.y;
+          const dist = Math.hypot(dx, dy);
+          const minD = BALL_R + bmp.r;
+          if (dist < minD && dist > 1e-6) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            b.x = bmp.x + nx * minD;
+            b.y = bmp.y + ny * minD;
+            const vn = b.vx * nx + b.vy * ny;
+            if (vn < 0) {
+              b.vx -= 2 * vn * nx;
+              b.vy -= 2 * vn * ny;
+            }
+            const curS = Math.hypot(b.vx, b.vy);
+            const boostS = clamp(Math.max(curS * 1.24, 300), 300, 720);
+            const dirS = curS > 1 ? curS : 1;
+            b.vx = (curS > 1 ? b.vx / dirS : nx) * boostS;
+            b.vy = (curS > 1 ? b.vy / dirS : ny) * boostS;
+            bmp.pulse = 1;
+            state.hitBumperCount++;
+            state.screenShake = 3;
+            sfx.playBumper();
+            spawnRipple(bmp.x, bmp.y, '#fbbf24', 44, 0.35);
+            spawnParticles(b.x, b.y, 10, '#fde047', 65, 210, 0.2, 0.45, 2, 4);
+          }
+        }
+      }
+
+      // 6. Ramp launch check (launches EAST when crossing launch lip moving east!)
+      const rmp = COURSE.ramp;
+      if (b.z <= 1 && b.rampCooldown <= 0 &&
+          b.x >= rmp.lipX - 4 && b.x <= rmp.x + rmp.w + 4 &&
+          b.y >= rmp.y - 6 && b.y <= rmp.y + rmp.h + 6 &&
+          b.vx > 55) {
+        b.z = 2;
+        b.vz = clamp(b.vx * 0.48, 125, 270);
+        b.vx = Math.min(b.vx * 0.87, 595);
+        b.rampCooldown = 0.45;
+        state.usedRamp = true;
+        sfx.playRamp();
+        spawnParticles(b.x, b.y, 10, '#fed7aa', 40, 140, 0.2, 0.45, 2, 4);
+      }
+
+      // 7. Pressure Switch check (East safe lane — permanently unlocks Vault Gate!)
+      if (!state.switchPressed && b.z < 8) {
+        const sw = COURSE.switchPlate;
+        if (Math.hypot(b.x - sw.x, b.y - sw.y) <= sw.triggerR) {
+          state.switchPressed = true;
+          state.switchFlash = 1;
+          sfx.playSwitch();
+          spawnRipple(sw.x, sw.y, '#4ade80', 64, 0.6);
+          spawnRipple(COURSE.gate.x, (COURSE.gate.y1 + COURSE.gate.y2) / 2, '#4ade80', 55, 0.65);
+          spawnParticles(sw.x, sw.y, 16, '#86efac', 50, 190, 0.28, 0.6, 2.2, 4.4);
+          showToast('SWITCH CLICKED — VAULT GATE OPEN!', '#16a34a');
+          updateHUD();
+        }
+      }
+
+      // 8. Paired Portal warp check (triggers when grounded or skimming low z < 13)
+      if (b.portalCooldown <= 0 && b.z < 13) {
+        for (let pi = 0; pi < COURSE.portals.length; pi++) {
+          const src = COURSE.portals[pi];
+          const dst = COURSE.portals[1 - pi];
+          if (Math.hypot(b.x - src.x, b.y - src.y) <= src.triggerR) {
+            const curS = Math.hypot(b.vx, b.vy);
+            const ux = curS > 1 ? b.vx / curS : 1;
+            const uy = curS > 1 ? b.vy / curS : 0;
+            const exitSpeed = clamp(curS * 0.93, 210, 500);
+
+            spawnRipple(src.x, src.y, '#a78bfa', 52, 0.45);
+            spawnParticles(src.x, src.y, 16, '#c4b5fd', 50, 190, 0.25, 0.55, 2, 4.5);
+
+            b.x = dst.x;
+            b.y = dst.y;
+            b.z = 0;
+            b.vz = 0;
+            b.vx = ux * exitSpeed;
+            b.vy = uy * exitSpeed;
+            b.portalCooldown = 0.55;
+            state.portalFlash = 1;
+            if (src.id === 'A') state.usedPortalShortcut = true;
+
+            sfx.playPortal();
+            spawnRipple(dst.x, dst.y, '#c4b5fd', 58, 0.5);
+            spawnParticles(dst.x, dst.y, 18, '#a78bfa', 60, 220, 0.25, 0.55, 2.2, 4.5);
+            showToast(src.id === 'A' ? 'PORTAL WARP INTO THE VAULT!' : 'WARPED BACK TO PIER!', '#7c3aed');
+            break;
+          }
+        }
+      }
+
+      // 9. Grounded Water Hazard check
+      if (b.z <= 0.5 && isPointInWater(b.x, b.y)) {
+        triggerWaterSplash();
+        break;
+      }
+
+      // 10. Hole Cup Capture & Lip Physics!
+      if (b.z <= 3) {
+        const h = COURSE.hole;
+        const dx = h.x - b.x;
+        const dy = h.y - b.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < h.r + 2) {
+          const curS = Math.hypot(b.vx, b.vy);
+          // Cup gravity rim pull
+          if (dist > 0.5) {
+            const pull = 360 * (1 - dist / (h.r + 3));
+            b.vx += (dx / dist) * pull * sdt;
+            b.vy += (dy / dist) * pull * sdt;
+          }
+          // Sink threshold: realistic speed cap so rockets lip-out while real putts drop cleanly!
+          if (dist < h.r - 1.5 && curS < 325) {
+            b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0;
+            b.sinking = 0.01;
+            sfx.playWin();
+            spawnRipple(h.x, h.y, '#fde047', 65, 0.65);
+            spawnParticles(h.x, h.y, 32, '#fde047', 70, 260, 0.45, 0.95, 2.5, 5.2);
+            spawnParticles(h.x, h.y, 24, '#a78bfa', 60, 240, 0.45, 0.95, 2.5, 5);
+            spawnParticles(h.x, h.y, 20, '#4ade80', 60, 220, 0.45, 0.95, 2.5, 5);
+            break;
+          }
+        }
+      }
+    }
+
+    // Stop cleanly below micro-crawl speed (unless sitting on Conveyor!)
+    if (b.z <= 0.05 && !isPointOnConveyor(b.x, b.y) && Math.hypot(b.vx, b.vy) < 7.5) {
+      b.vx = 0;
+      b.vy = 0;
+    }
+
+    // Record motion trail sample
+    const curSpd = Math.hypot(b.vx, b.vy);
+    if (curSpd > 35 || b.z > 1) {
+      let col = 'rgba(255, 255, 255, 0.55)';
+      if (b.portalCooldown > 0.15) col = 'rgba(167, 139, 250, 0.8)';
+      else if (isPointOnConveyor(b.x, b.y)) col = 'rgba(94, 234, 212, 0.72)';
+      else if (b.z > 1) col = 'rgba(253, 186, 116, 0.8)';
+      b.trail.push({ x: b.x, y: b.y - b.z * 0.65, color: col });
+      if (b.trail.length > 22) b.trail.shift();
+    } else if (b.trail.length > 0) {
+      b.trail.shift();
+    }
+  }
+
+  function triggerWaterSplash() {
+    const b = state.ball;
+    b.inWaterTimer = 0.82;
+    b.vx = 0; b.vy = 0; b.z = 0; b.vz = 0;
+    state.strokes += 1; // +1 water hazard penalty
+    state.hitWaterCount += 1;
+    sfx.playSplash();
+    spawnRipple(b.x, b.y, '#e0f2fe', 48, 0.65);
+    spawnRipple(b.x, b.y, '#93c5fd', 32, 0.45);
+    spawnParticles(b.x, b.y, 20, '#e0f2fe', 45, 195, 0.25, 0.6, 2, 4.8);
+    showToast('SPLASH! +1 PENALTY', '#2563eb');
+    updateHUD();
+  }
+
+  function triggerWin() {
+    state.won = true;
+    if (state.bestStrokes == null || state.strokes < state.bestStrokes) {
+      state.bestStrokes = state.strokes;
+    }
+    const rating = scoreNameFor(state.strokes);
+    winTitle.textContent = rating.name;
+    winSub.textContent = rating.sub;
+    winStrokes.textContent = String(state.strokes);
+    winBest.textContent = String(state.bestStrokes);
+
+    if (state.usedPortalShortcut && !state.switchPressed) {
+      winRouteBadge.textContent = 'Secret Portal Shortcut';
+      winRouteBadge.className = 'win-badge shortcut';
+    } else if (state.switchPressed && !state.usedPortalShortcut) {
+      winRouteBadge.textContent = 'Vault Gate Safe Route';
+      winRouteBadge.className = 'win-badge safe';
+    } else if (state.usedPortalShortcut) {
+      winRouteBadge.textContent = 'Hybrid Portal Run';
+      winRouteBadge.className = 'win-badge shortcut';
+    } else {
+      winRouteBadge.textContent = 'Vault Cleared';
+      winRouteBadge.className = 'win-badge safe';
+    }
+
+    updateHUD();
+    if (!state.overlayVisible) {
+      winModal.classList.add('show');
+      winModal.setAttribute('aria-hidden', 'false');
+    }
+  }
+
+  // ============================================================================
+  // INPUT HANDLING (Pull-Back & Release Mouse/Touch + Keyboard O / R / M / Esc)
+  // ============================================================================
+  function clientToWorld(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((clientX - rect.left) / rect.width) * WORLD_W,
+      y: ((clientY - rect.top) / rect.height) * WORLD_H,
+    };
+  }
+
+  function firePutt(dx, dy, power) {
+    if (power < 0.04) return;
+    const len = Math.hypot(dx, dy);
+    if (len < 1) return;
+    const b = state.ball;
+    state.lastShotPos = { x: b.x, y: b.y };
+    const spd = MAX_SPEED * power;
+    b.vx = (dx / len) * spd;
+    b.vy = (dy / len) * spd;
+    b.trail = [{ x: b.x, y: b.y, color: 'rgba(255,255,255,0.6)' }];
+    state.strokes += 1;
+    sfx.playPutt(power);
+    spawnParticles(b.x, b.y, 6, '#ffffff', 25, 90, 0.14, 0.28, 1.5, 2.8);
+    updateHUD();
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button === 2) {
+      // Right-click cancels aim
+      state.aim.active = false;
+      state.aim.power = 0;
+      updateHUD();
+      return;
+    }
+    if (e.button !== 0 || state.won || isBallMoving()) return;
+    const pt = clientToWorld(e.clientX, e.clientY);
+    // Ignore clicks in the HUD area when overlay is off
+    if (!state.overlayVisible && pt.x > 805) return;
+
+    sfx.ensure();
+    canvas.setPointerCapture(e.pointerId);
+    state.aim.active = true;
+    state.aim.pointerId = e.pointerId;
+    // If clicked close to the ball, anchor directly on ball center for dead-accurate drag;
+    // if clicked elsewhere on the course, anchor on pointer start so dragging anywhere feels effortless!
+    const distToBall = Math.hypot(pt.x - state.ball.x, pt.y - state.ball.y);
+    if (distToBall < 48) {
+      state.aim.anchorX = state.ball.x;
+      state.aim.anchorY = state.ball.y;
+    } else {
+      state.aim.anchorX = pt.x;
+      state.aim.anchorY = pt.y;
+    }
+    state.aim.curX = pt.x;
+    state.aim.curY = pt.y;
+    state.aim.dx = 0;
+    state.aim.dy = 0;
+    state.aim.power = 0;
+    updateHUD();
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!state.aim.active || e.pointerId !== state.aim.pointerId) return;
+    const pt = clientToWorld(e.clientX, e.clientY);
+    state.aim.curX = pt.x;
+    state.aim.curY = pt.y;
+    // Pull back = shoot in opposite direction (anchor - current)
+    const dx = state.aim.anchorX - pt.x;
+    const dy = state.aim.anchorY - pt.y;
+    const dist = Math.hypot(dx, dy);
+    state.aim.dx = dx;
+    state.aim.dy = dy;
+    state.aim.power = dist < 8 ? 0 : clamp((dist - 8) / (MAX_PULL - 8), 0, 1);
+    updateHUD();
+  });
+
+  function releaseAim(e) {
+    if (!state.aim.active || e.pointerId !== state.aim.pointerId) return;
+    const { dx, dy, power } = state.aim;
+    state.aim.active = false;
+    state.aim.pointerId = null;
+    state.aim.power = 0;
+    if (canvas.hasPointerCapture(e.pointerId)) {
+      canvas.releasePointerCapture(e.pointerId);
+    }
+    firePutt(dx, dy, power);
+    updateHUD();
+  }
+
+  canvas.addEventListener('pointerup', releaseAim);
+  canvas.addEventListener('pointercancel', () => {
+    state.aim.active = false;
+    state.aim.power = 0;
+    updateHUD();
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === 'o') {
+      setOverlay(!state.overlayVisible);
+    } else if (k === 'r') {
+      restartHole();
+    } else if (k === 'm') {
+      sfx.muted = !sfx.muted;
+      btnMute.innerHTML = `SFX: ${sfx.muted ? 'OFF' : 'ON'} <span class="kbd">M</span>`;
+    } else if (k === 'escape') {
+      if (state.aim.active) {
+        state.aim.active = false;
+        state.aim.power = 0;
+        updateHUD();
+      } else if (state.overlayVisible) {
+        setOverlay(false);
+      }
+    }
+  });
+
+  btnOverlay.addEventListener('click', () => setOverlay(true));
+  btnOverlayClose.addEventListener('click', () => setOverlay(false));
+  btnRestart.addEventListener('click', () => restartHole());
+  btnWinReplay.addEventListener('click', () => restartHole());
+  btnWinBlueprint.addEventListener('click', () => setOverlay(true));
+  btnMute.addEventListener('click', () => {
+    sfx.muted = !sfx.muted;
+    btnMute.innerHTML = `SFX: ${sfx.muted ? 'OFF' : 'ON'} <span class="kbd">M</span>`;
+  });
+
+  // ============================================================================
+  // MAIN RENDER & ANIMATION LOOP
+  // ============================================================================
+  function render() {
+    ctx.save();
+    ctx.scale(DPR, DPR);
+
+    if (state.screenShake > 0.1) {
+      const sx = (Math.random() - 0.5) * state.screenShake;
+      const sy = (Math.random() - 0.5) * state.screenShake;
+      ctx.translate(sx, sy);
+    }
+
+    // 1. Pre-rendered static park & fairway terrain
+    ctx.drawImage(staticCanvas, 0, 0, WORLD_W, WORLD_H);
+
+    // 2. Live animated water moat
+    drawAnimatedWater(ctx, state.time);
+
+    // 3. Dry islands on top of water (Vault green + Sand #2 + Portal Pier)
+    drawDryIslandsOnWater(ctx);
+
+    // 4. Interactive course floor elements
+    drawConveyor(ctx, state.time);
+    drawSwitchAndWire(ctx, state.time);
+    drawPortals(ctx, state.time);
+    drawRamp(ctx);
+    drawHoleAndFlag(ctx, state.time);
+    drawBumpers(ctx);
+
+    // 5. Walls & Sliding Gate
+    drawWalls(ctx);
+    drawGate(ctx, state.time);
+
+    // 6. Ball & Aiming UI
+    drawAimPreview(ctx);
+    drawBall(ctx);
+
+    // 7. Windmill tower & elevated sails (rendered over ball so ball genuinely passes UNDER tunnel!)
+    drawWindmill(ctx, state.time);
+
+    // 8. Juice particles & ripples
+    drawEffects(ctx);
+
+    ctx.restore();
+  }
+
+  let lastTs = performance.now();
+  let hudTick = 0;
+
+  function frame(ts) {
+    const rawDt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+
+    // Fixed-step accumulator for rock-solid deterministic physics
+    const FIXED = 1 / 120;
+    let rem = rawDt;
+    while (rem > 0) {
+      const step = Math.min(rem, FIXED);
+      stepPhysics(step);
+      rem -= step;
+    }
+
+    render();
+
+    hudTick += rawDt;
+    if (hudTick > 0.08) {
+      hudTick = 0;
+      updateHUD();
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // Clean read-only inspection API for verification
+  window.__GOLF__ = {
+    getState: () => ({
+      ball: {
+        x: state.ball.x,
+        y: state.ball.y,
+        vx: state.ball.vx,
+        vy: state.ball.vy,
+        z: state.ball.z,
+        moving: isBallMoving(),
+      },
+      strokes: state.strokes,
+      par: PAR,
+      won: state.won,
+      switchPressed: state.switchPressed,
+      gateOpenProgress: state.gateOpenProgress,
+      windmillBlocked: state.windmillBlocked,
+      usedPortalShortcut: state.usedPortalShortcut,
+      usedConveyor: state.usedConveyor,
+      usedRamp: state.usedRamp,
+      hitBumperCount: state.hitBumperCount,
+      touchedSand: state.touchedSand,
+      hitWaterCount: state.hitWaterCount,
+      overlayVisible: state.overlayVisible,
+    }),
+    course: COURSE,
+  };
+
+  updateHUD();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
