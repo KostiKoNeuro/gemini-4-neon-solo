@@ -1,5 +1,7 @@
 # Gemini 4 Neon: пять тестов / five tests
 
+**📺 YouTube-канал / YouTube channel:** [Ботанутый Костя](https://www.youtube.com/@kosti_neuro)
+
 [Играть и скачать результаты (RU)](https://kostikoneuro.github.io/gemini-4-neon-solo/?lang=ru) · [Play the results (EN)](https://kostikoneuro.github.io/gemini-4-neon-solo/?lang=en)
 
 Gemini 4 Neon в родном CLI-агенте Google на Extra: пять заданий, по одному промпту, без правок, час на каждое. Будильнику после часа дано ещё 20 минут. Оценка в ролике 43/50.
